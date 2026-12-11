@@ -1,5 +1,5 @@
 /* Мини-игры: офлайн-кэш оболочки (сеть не нужна после первой загрузки). */
-var CACHE = 'mini-games-v3';
+var CACHE = 'mini-games-v4';
 var ASSETS = [
   './',
   'index.html',
@@ -13,7 +13,19 @@ var ASSETS = [
   'catch/game.js',
   'manifest.webmanifest',
   'icon.svg',
-  'og.png'
+  'og.png',
+  'fonts.css',
+  'fonts/fredoka-500-latin.woff2',
+  'fonts/fredoka-600-latin.woff2',
+  'fonts/fredoka-700-latin.woff2',
+  'fonts/nunito-600-cyrillic.woff2',
+  'fonts/nunito-600-latin.woff2',
+  'fonts/nunito-700-cyrillic.woff2',
+  'fonts/nunito-700-latin.woff2',
+  'fonts/nunito-800-cyrillic.woff2',
+  'fonts/nunito-800-latin.woff2',
+  'fonts/nunito-900-cyrillic.woff2',
+  'fonts/nunito-900-latin.woff2'
 ];
 
 self.addEventListener('install', function (e) {
