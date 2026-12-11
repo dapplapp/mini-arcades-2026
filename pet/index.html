@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ПУФ — виртуальный питомец</title>
+<meta name="description" content="Тамагочи ПУФ: кормите, играйте, мойте пузырями и укладывайте спать. Он растёт, меняется и скучает без вас.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@600;700;800;900&display=swap" onload="this.onload=null;this.rel='stylesheet'">
+<noscript><link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet"></noscript>
+<link rel="manifest" href="../manifest.webmanifest">
+<link rel="icon" href="../icon.svg" type="image/svg+xml">
+<meta name="theme-color" content="#FFF6E9">
+<meta property="og:type" content="website">
+<meta property="og:title" content="ПУФ — виртуальный питомец">
+<meta property="og:description" content="Пружинный пуфик, которого кормят, гладят и укладывают спать. Стадии роста, наряды и секретный турбо-режим.">
+<meta property="og:image" content="../og.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="ПУФ — виртуальный питомец">
+<meta name="twitter:description" content="Заведите пружинного питомца: кормите, играйте, открывайте наряды.">
+<meta name="twitter:image" content="../og.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="app">
+  <header class="topbar">
+    <a class="back" href="../" aria-label="К выбору игр">← Игры</a>
+    <div class="place">🏡 Домик ПУФа · сад и звёздное небо</div>
+    <button id="soundBtn" class="icon-btn" aria-label="Выключить звук" aria-pressed="true">🔊</button>
+  </header>
+
+  <main>
+    <section class="stage-wrap" aria-label="Комната ПУФа">
+      <div id="stage" class="stage time-morning">
+        <div class="sky-stars" aria-hidden="true">✦ ✧ · ✦ · ✧ ✦</div>
+        <div id="skyBody" class="sky-body sun" aria-hidden="true">☀️</div>
+        <div class="cloud c1" aria-hidden="true"></div>
+        <div class="cloud c2" aria-hidden="true"></div>
+        <div class="cloud c3" aria-hidden="true"></div>
+        <div class="pet-shadow" aria-hidden="true"></div>
+        <div class="house left" aria-hidden="true"></div>
+        <div class="house right" aria-hidden="true"></div>
+        <div class="garden" aria-hidden="true">🌿 🌼 🌿</div>
+        <div id="weatherFx" class="weather-fx" aria-hidden="true"></div>
+        <div id="bubble" class="bubble" role="status">Мур…</div>
+
+        <button id="petBtn" class="pet-btn" aria-label="Погладить ПУФа">
+          <span id="petSquash" class="pet-squash">
+            <svg id="petSvg" class="pet-svg mood-happy" viewBox="0 0 300 290" role="img" aria-label="ПУФ">
+              <g class="ears">
+                <path id="earL" d="M92 78 Q70 28 108 34 Q128 44 118 82 Z" fill="#2EC4B6" stroke="#232946" stroke-width="6"/>
+                <path id="earR" d="M208 78 Q230 28 192 34 Q172 44 182 82 Z" fill="#2EC4B6" stroke="#232946" stroke-width="6"/>
+              </g>
+              <ellipse cx="150" cy="168" rx="104" ry="96" fill="#2EC4B6" stroke="#232946" stroke-width="7"/>
+              <ellipse cx="112" cy="118" rx="34" ry="20" fill="#7FE7DC" opacity=".7"/>
+              <g class="cheeks"><ellipse cx="82" cy="188" rx="18" ry="11" fill="#FF8FAB"/><ellipse cx="218" cy="188" rx="18" ry="11" fill="#FF8FAB"/></g>
+              <g class="eyes">
+                <ellipse class="eye" cx="116" cy="160" rx="13" ry="18" fill="#232946"/>
+                <ellipse class="eye" cx="184" cy="160" rx="13" ry="18" fill="#232946"/>
+                <circle cx="120" cy="153" r="4" fill="#fff"/><circle cx="188" cy="153" r="4" fill="#fff"/>
+              </g>
+              <path class="mouth mouth-happy" d="M128 196 Q150 216 172 196" fill="none" stroke="#232946" stroke-width="7" stroke-linecap="round"/>
+              <path class="mouth mouth-hungry" d="M134 206 Q150 194 166 206" fill="none" stroke="#232946" stroke-width="7" stroke-linecap="round"/>
+              <path class="mouth mouth-sleepy" d="M138 204 Q150 210 162 204" fill="none" stroke="#232946" stroke-width="7" stroke-linecap="round"/>
+              <g id="mudSpots" hidden>
+                <ellipse cx="98" cy="226" rx="22" ry="12" fill="#8D6E63" opacity=".85"/>
+                <ellipse cx="196" cy="216" rx="17" ry="10" fill="#8D6E63" opacity=".8"/>
+                <ellipse cx="150" cy="246" rx="13" ry="8" fill="#795548" opacity=".8"/>
+                <ellipse cx="222" cy="188" rx="11" ry="7" fill="#8D6E63" opacity=".75"/>
+              </g>
+              <g id="sleepEyes" hidden stroke="#232946" stroke-width="6" stroke-linecap="round" fill="none">
+                <path d="M102 162 Q116 172 130 162"/>
+                <path d="M170 162 Q184 172 198 162"/>
+              </g>
+              <g id="acc-cap" class="acc" hidden>
+                <path d="M96 92 Q150 38 204 92 Z" fill="#FF6B57" stroke="#232946" stroke-width="6"/>
+                <path d="M92 92 L226 92 Q232 106 214 106 L104 106 Q86 106 92 92Z" fill="#FF6B57" stroke="#232946" stroke-width="6"/>
+                <circle cx="208" cy="60" r="10" fill="#FFC53D" stroke="#232946" stroke-width="5"/>
+              </g>
+              <g id="acc-glasses" class="acc" hidden>
+                <circle cx="116" cy="160" r="27" fill="none" stroke="#232946" stroke-width="7"/>
+                <circle cx="184" cy="160" r="27" fill="none" stroke="#232946" stroke-width="7"/>
+                <path d="M143 160 L157 160" stroke="#232946" stroke-width="7"/>
+              </g>
+              <g id="acc-wreath" class="acc" hidden>
+                <circle cx="102" cy="66" r="14" fill="#FFC53D" stroke="#232946" stroke-width="5"/>
+                <circle cx="132" cy="50" r="14" fill="#FF8FAB" stroke="#232946" stroke-width="5"/>
+                <circle cx="166" cy="50" r="14" fill="#FFC53D" stroke="#232946" stroke-width="5"/>
+                <circle cx="198" cy="66" r="14" fill="#FF8FAB" stroke="#232946" stroke-width="5"/>
+              </g>
+              <g id="acc-scarf" class="acc" hidden>
+                <path d="M96 232 Q150 258 204 232 L198 258 Q150 278 102 258Z" fill="#FF6B57" stroke="#232946" stroke-width="6"/>
+                <path d="M190 250 L214 282 L196 290 L178 262Z" fill="#FF6B57" stroke="#232946" stroke-width="6"/>
+              </g>
+            </svg>
+          </span>
+        </button>
+        <div id="zzz" class="zzz" hidden>Z z z</div>
+        <div id="fxLayer" class="fx-layer" aria-hidden="true"></div>
+        <div id="catchLayer" class="catch-layer" hidden></div>
+        <div id="catchTimer" class="catch-timer" hidden></div>
+      </div>
+
+      <div class="name-row">
+        <button id="nameBtn" class="name-btn" title="Нажать, чтобы переименовать">
+          <span id="petName">Пуф</span> <small>✎</small>
+        </button>
+        <span id="stageBadge" class="stage-badge">Капелька</span>
+        <span class="stars-purse" title="Звёздочки из игры «СЛОВИ ЗВЕЗДУ»">★ <b id="starsCount">0</b></span>
+      </div>
+      <p class="hint">Погладьте ПУФа — он пружинный и очень любит внимание. Ночью он смотрит на звёзды и мурчит. Клавиши <b>1–4</b> — быстрые действия.</p>
+      <p id="diaryLine" class="hint diary"></p>
+    </section>
+
+    <aside class="panel-side">
+      <div class="meters" aria-label="Состояние ПУФа">
+        <div class="meter"><span class="meter-label">🍓 Сытость</span><div class="bar" role="progressbar" aria-label="Сытость" aria-valuemin="0" aria-valuemax="100" id="bar-hunger"><i id="fill-hunger"></i></div><b id="val-hunger">80</b></div>
+        <div class="meter"><span class="meter-label">☀️ Радость</span><div class="bar" role="progressbar" aria-label="Радость" aria-valuemin="0" aria-valuemax="100" id="bar-happy"><i id="fill-happy"></i></div><b id="val-happy">80</b></div>
+        <div class="meter"><span class="meter-label">⚡ Бодрость</span><div class="bar" role="progressbar" aria-label="Бодрость" aria-valuemin="0" aria-valuemax="100" id="bar-energy"><i id="fill-energy"></i></div><b id="val-energy">80</b></div>
+        <div class="meter"><span class="meter-label">🫧 Чистота</span><div class="bar" role="progressbar" aria-label="Чистота" aria-valuemin="0" aria-valuemax="100" id="bar-clean"><i id="fill-clean"></i></div><b id="val-clean">85</b></div>
+      </div>
+
+      <div class="xp-row">
+        <span>Уровень <b id="levelNum">1</b></span>
+        <div class="bar xp" role="progressbar" aria-label="Опыт до следующего уровня" aria-valuemin="0" aria-valuemax="100" id="bar-xp"><i id="fill-xp"></i></div>
+        <span id="xpText">0 опыта</span>
+      </div>
+      <p id="weatherLine" class="weather-line"></p>
+      <p id="questLine" class="quest-line"></p>
+
+      <nav class="dock" aria-label="Действия">
+        <button id="feedBtn" class="dock-btn coral">🍞<span>Покормить</span></button>
+        <button id="playBtn" class="dock-btn teal">★<span>Играть</span></button>
+        <button id="washBtn" class="dock-btn blue">🫧<span>Помыть</span></button>
+        <button id="sleepBtn" class="dock-btn ink">🌙<span>Спать</span></button>
+      </nav>
+
+      <div id="foodTray" class="food-tray" hidden>
+        <h3>Что вкусненького? <small>(выберите угощение)</small></h3>
+        <div class="foods">
+          <button class="food" data-food="semechki">🌻<b>Семечки</b><small>щёлканье — кайф · +20 сытости, +8 радости</small></button>
+          <button class="food" data-food="tvorog">🥣<b>Творожок</b><small>нежный и сладкий · +30 сытости</small></button>
+          <button class="food" data-food="moloko">🥛<b>Молоко</b><small>тёплое, из кружки · +15 сытости, +5 бодрости</small></button>
+          <button class="food" data-food="kolbasa">🍖<b>Колбаска</b><small>сытная вкуснятина · +45 сытости, −3 чистоты</small></button>
+          <button class="food golden-food" data-food="goldenberry" style="display:none">✨<b>Золотая ягода</b><small>секретно с 5 уровня · +35 сытости, +25 радости</small></button>
+        </div>
+      </div>
+
+      <div id="shopTray" class="shop-tray" hidden>
+        <h3>Магазин нарядов <small>звёздочки — из «СЛОВИ ЗВЕЗДУ»</small></h3>
+        <div class="foods">
+          <button class="food acc-btn" data-acc="cap">🧢<b>Кепка</b><small class="acc-cost">★ 10</small></button>
+          <button class="food acc-btn" data-acc="glasses">👓<b>Очки</b><small class="acc-cost">★ 25</small></button>
+          <button class="food acc-btn" data-acc="wreath">🌼<b>Венок</b><small class="acc-cost">★ 40</small></button>
+          <button class="food acc-btn" data-acc="scarf">🧣<b>Шарф</b><small class="acc-cost">★ 60</small></button>
+        </div>
+        <button id="accOff" class="text-btn">Снять аксессуар</button>
+      </div>
+
+      <div class="row-btns">
+        <button id="shopBtn" class="wide-btn sun">🛍 Наряды</button>
+        <button id="shareBtn" class="wide-btn teal-solid">📸 Поделиться карточкой</button>
+        <button id="copyBtn" class="wide-btn copy-wide">📋 Скопировать результат</button>
+        <button id="resetBtn" class="text-btn danger">Начать заново</button>
+      </div>
+      <p class="small-note">ПУФ помнит вас и без игры: показатели тихо меняются, пока вы отсутствуете. Дней подряд с ПУФом: <b id="streakNum">1</b>.</p>
+    </aside>
+  </main>
+</div>
+
+<div id="modal" class="modal" hidden role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+  <div class="modal-card">
+    <h2 id="modalTitle"></h2>
+    <p id="modalText"></p>
+    <button id="modalBtn" class="wide-btn teal-solid">Хорошо!</button>
+  </div>
+</div>
+
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+<noscript><p style="text-align:center;font-weight:800;padding:20px">Для игры нужен включённый JavaScript.</p></noscript>
+<script src="game.js"></script>
+</body>
+</html>

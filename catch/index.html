@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>СЛОВИ ЗВЕЗДУ — 30-секундная аркада</title>
+<meta name="description" content="Аркада на реакцию: ловите звёзды за 30 секунд, избегайте бомб, набирайте комбо и делитесь результатом.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@600;700;800;900&display=swap" onload="this.onload=null;this.rel='stylesheet'">
+<noscript><link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet"></noscript>
+<link rel="manifest" href="../manifest.webmanifest">
+<link rel="icon" href="../icon.svg" type="image/svg+xml">
+<meta name="theme-color" content="#141B38">
+<meta property="og:type" content="website">
+<meta property="og:title" content="СЛОВИ ЗВЕЗДУ — 30-секундная аркада">
+<meta property="og:description" content="Ловите звёзды за 30 секунд, избегайте бомб, бейте рекорд дня. Есть режим для двух игроков.">
+<meta property="og:image" content="../og.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="СЛОВИ ЗВЕЗДУ — 30-секундная аркада">
+<meta name="twitter:description" content="30 секунд. Комбо до ×5. Побьёте мой счёт?">
+<meta name="twitter:image" content="../og.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="app">
+  <header class="topbar">
+    <a class="back" href="../">← Игры</a>
+    <div class="place">🌌 Ночное небо · 30 секунд на всё</div>
+    <button id="soundBtn" class="icon-btn" aria-label="Выключить звук" aria-pressed="true">🔊</button>
+  </header>
+
+  <section class="hud" aria-label="Счёт и время">
+    <div class="hud-cell score"><small>СЧЁТ</small><b id="scoreVal">0</b></div>
+    <div class="hud-cell combo" id="comboCell"><small>КОМБО</small><b id="comboVal">×1</b><div class="combo-bar"><i id="comboFill"></i></div></div>
+    <div class="hud-cell best"><small>РЕКОРД</small><b id="bestVal">—</b></div>
+    <div class="hud-cell stars"><small>★ ПУФУ</small><b id="purseVal">0</b></div>
+  </section>
+  <div class="timebar" role="progressbar" aria-label="Осталось время" aria-valuemin="0" aria-valuemax="30" aria-valuenow="30" id="timeBarWrap"><i id="timeFill"></i><span id="timeText">30</span></div>
+
+  <section id="arenaWrap" class="arena-wrap">
+    <div class="skyline" aria-hidden="true"></div>
+    <canvas id="game" aria-label="Игровое поле: ловите звёзды, избегайте бомб"></canvas>
+
+    <div id="menuOverlay" class="overlay">
+      <p class="kicker">✦ Звёзды уже падают…</p>
+      <h1>СЛОВИ ЗВЕЗДУ</h1>
+      <p class="sub">У вас <b>30 секунд</b>. Лопайте светящиеся звёзды пальцем или мышью — и не трогайте бомбы!</p>
+      <ul class="legend">
+        <li><span class="dot star"></span> <b>Звезда</b> — 10 очков</li>
+        <li><span class="dot gold"></span> <b>Золотая звезда</b> — 50 очков, ловите быстрее!</li>
+        <li><span class="dot chip"></span> <b>Бомба</b> — минус 30 и сброс комбо. Не трогайте!</li>
+        <li><span class="dot moon"></span> <b>Луна</b> — плюс 3 секунды</li>
+      </ul>
+      <p class="combo-note">Серия попаданий без промаха растит множитель до ×5. Каждые 25 очков = 1 ★ для ПУФа.</p>
+      <div class="diff-row" role="group" aria-label="Сложность">
+        <button class="diff-btn" data-diff="easy">🐢 Спокойно</button>
+        <button class="diff-btn sel" data-diff="normal">🐰 Нормально</button>
+        <button class="diff-btn" data-diff="fast">🚀 Быстро</button>
+      </div>
+      <button id="partyBtn" class="diff-btn party-btn">👥 Два игрока</button>
+      <p id="dailyLine" class="daily-line"></p>
+      <button id="startBtn" class="big-btn">▶ Старт · 30 секунд</button>
+      <button id="dailyBtn" class="daily-btn">🌅 Забег дня — одинаковые звёзды для всех</button>
+      <p class="keys">мышь, палец или <kbd>Пробел</kbd> · P.S. ↑↑↓↓←→←→BA — что это?</p>
+      <div id="topBox" class="top-box" hidden>
+        <h2>Таблица рекордов</h2>
+        <ol id="topList"></ol>
+      </div>
+    </div>
+
+    <div id="finishOverlay" class="overlay" hidden>
+      <p class="kicker">Время вышло!</p>
+      <h2 id="rankTitle">Меткий глаз</h2>
+      <p class="final-score"><span id="finalScore">0</span> <small>очков</small></p>
+      <p id="finalStats" class="sub"></p>
+      <p id="earnedLine" class="earned"></p>
+      <label class="name-label">Ваше имя для таблицы рекордов
+        <input id="nameInput" maxlength="14" placeholder="Например, Звездочёт" autocomplete="off">
+      </label>
+      <div class="finish-btns">
+        <button id="againBtn" class="big-btn">↻ Ещё раз</button>
+        <button id="shareBtn" class="share-btn">📸 Поделиться</button>
+        <button id="copyBtn2" class="copy-btn">📋 Текст</button>
+      </div>
+      <ol id="topList2" class="finish-top"></ol>
+    </div>
+
+    <button id="pauseBtn" class="pause-btn" aria-label="Пауза (P)" hidden>⏸</button>
+    <div id="countText" class="count-text" hidden>3</div>
+    <div id="pauseOverlay" class="overlay" hidden>
+      <h2>⏸ Пауза</h2>
+      <p class="sub">Звёзды подождут. Нажмите «Продолжить» или клавишу P.</p>
+      <div class="finish-btns">
+        <button id="resumeBtn" class="big-btn">▶ Продолжить</button>
+        <button id="restartBtn2" class="share-btn">↻ Заново</button>
+      </div>
+    </div>
+    <div id="flash" class="flash" aria-hidden="true"></div>
+  </section>
+
+  <p class="foot-note">Звезда просто светит — ловите её! Бомбы отнимают очки и сбивают комбо. Пойманные звёзды ПУФ потратит на наряды.</p>
+</div>
+<span id="liveScore" class="sr-only" aria-live="polite"></span>
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+<noscript><p style="text-align:center;font-weight:800;padding:20px">Для игры нужен включённый JavaScript.</p></noscript>
+<script src="game.js"></script>
+</body>
+</html>

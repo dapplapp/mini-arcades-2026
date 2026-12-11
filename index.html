@@ -1,0 +1,211 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Мини-игры: ПУФ и СЛОВИ ЗВЕЗДУ</title>
+<meta name="description" content="Две простые браузерные игры: ПУФ — уютный виртуальный питомец, СЛОВИ ЗВЕЗДУ — 30-секундная аркада на реакцию. Играть сразу, без установок.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@600;700;800;900&display=swap" onload="this.onload=null;this.rel='stylesheet'">
+<noscript><link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet"></noscript>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<meta name="theme-color" content="#FFF6E9">
+<meta property="og:type" content="website">
+<meta property="og:title" content="ПУФ и СЛОВИ ЗВЕЗДУ — мини-игры">
+<meta property="og:description" content="Виртуальный питомец и 30-секундная аркада на реакцию. Играть сразу, без установок.">
+<meta property="og:image" content="og.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="ПУФ и СЛОВИ ЗВЕЗДУ — мини-игры">
+<meta name="twitter:description" content="Покорми питомца. Поймай звезду за 30 секунд. Побьёте рекорд?">
+<meta name="twitter:image" content="og.png">
+<style>
+  :root{ --cream:#FFF6E9; --ink:#232946; --coral:#FF6B57; --teal:#2EC4B6; --sun:#FFC53D; }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:"Nunito",system-ui,sans-serif;background:var(--cream);color:var(--ink);min-height:100vh;overflow-x:hidden}
+  .dots{position:fixed;inset:0;background-image:radial-gradient(#23294614 2px,transparent 2.5px);background-size:26px 26px;pointer-events:none}
+  header{position:relative;text-align:center;padding:44px 20px 8px}
+  .badge{display:inline-block;background:var(--sun);border:3px solid var(--ink);border-radius:999px;padding:6px 16px;font-weight:900;font-size:13px;letter-spacing:.08em;text-transform:uppercase;box-shadow:3px 3px 0 var(--ink);transform:rotate(-2deg)}
+  h1{font-family:"Fredoka",system-ui,sans-serif;font-size:clamp(36px,7vw,68px);margin:18px 0 8px;line-height:1.04}
+  h1 .coral{color:var(--coral)} h1 .teal{color:var(--teal)}
+  header p{max-width:600px;margin:0 auto;font-weight:700;opacity:.75;font-size:17px;line-height:1.5}
+  .quote{max-width:640px;margin:20px auto 0;background:#fff;border:3px solid var(--ink);border-radius:16px;padding:12px 18px;font-weight:900;box-shadow:4px 4px 0 var(--ink)}
+  main{position:relative;display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:26px;max-width:980px;margin:30px auto;padding:0 20px 10px}
+  .card{display:block;text-decoration:none;color:var(--ink);background:#fff;border:4px solid var(--ink);border-radius:28px;padding:26px;box-shadow:8px 8px 0 var(--ink);transition:transform .15s ease, box-shadow .15s ease}
+  .card:hover,.card:focus-visible{transform:translate(-3px,-3px) rotate(-.4deg);box-shadow:12px 12px 0 var(--ink);outline:none}
+  .card:active{transform:translate(3px,3px);box-shadow:3px 3px 0 var(--ink)}
+  .stage{height:190px;border:3px solid var(--ink);border-radius:20px;display:grid;place-items:center;position:relative;overflow:hidden;margin-bottom:20px}
+  .stage.pet{background:linear-gradient(#FFE9C9,#BDEBFF)}
+  .stage.catch{background:linear-gradient(#141B38,#232946)}
+  .grass{position:absolute;left:0;right:0;bottom:0;height:52px;background:#6BCB8B;border-top:3px solid var(--ink)}
+  .blob{width:110px;height:96px;background:var(--teal);border:4px solid var(--ink);border-radius:48% 52% 50% 50%/58% 60% 40% 42%;display:grid;place-items:center;font-size:34px;font-weight:900;animation:bob 2.2s ease-in-out infinite;z-index:1}
+  .starfall{font-size:44px;animation:pulse 1.2s ease-in-out infinite;z-index:1;text-shadow:0 0 24px #FFC53D}
+  @keyframes bob{0%,100%{transform:translateY(0) scale(1,1)}50%{transform:translateY(-10px) scale(.96,1.05)}}
+  @keyframes pulse{0%,100%{transform:scale(1) rotate(-6deg)}50%{transform:scale(1.16) rotate(8deg)}}
+  .tag{display:inline-block;font-size:12px;font-weight:900;letter-spacing:.06em;text-transform:uppercase;background:var(--ink);color:#fff;border-radius:999px;padding:5px 12px;margin-bottom:10px}
+  .tag.coral{background:var(--coral)} .tag.teal{background:var(--teal)}
+  .card h2{font-family:"Fredoka",sans-serif;font-size:29px;margin:0 0 8px}
+  .card p{margin:0 0 16px;font-weight:700;opacity:.75;line-height:1.5}
+  .meta{display:flex;gap:10px;flex-wrap:wrap}
+  .meta span{background:var(--cream);border:2px solid var(--ink);border-radius:999px;padding:5px 12px;font-weight:900;font-size:13px}
+  .linkbox{max-width:980px;margin:18px auto 0;padding:0 20px;text-align:center}
+  .linkbox div{display:inline-block;background:var(--ink);color:#fff;border-radius:18px;padding:14px 22px;font-weight:800;line-height:1.5}
+  .linkbox b{color:var(--sun)}
+  .mini-btn{margin-left:10px;background:var(--sun);color:var(--ink);border:2px solid var(--ink);border-radius:999px;padding:5px 12px;font-weight:900;font-family:inherit;cursor:pointer;font-size:13px}
+  .mini-btn:active{transform:translateY(2px)}
+  .ach-details{max-width:700px;margin:16px auto 0;background:#fff;border:3px solid var(--ink);border-radius:18px;padding:12px 20px;box-shadow:4px 4px 0 var(--ink)}
+  .ach-details summary{font-weight:900;cursor:pointer;font-size:16px}
+  .ach-list{list-style:none;margin:12px 0 6px;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:7px}
+  .ach-list li{font-weight:800;font-size:14px;background:var(--cream);border:2px solid var(--ink);border-radius:12px;padding:8px 12px;opacity:.55}
+  .ach-list li.open{opacity:1;background:#FFF3D6}
+  @media(max-width:560px){.ach-list{grid-template-columns:1fr}}
+  footer{position:relative;text-align:center;padding:26px 20px 40px;font-weight:700;opacity:.6;font-size:14px;line-height:1.6}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="dots"></div>
+<header>
+  <span class="badge">✦ Две игры · ноль установок · играть сразу</span>
+  <h1>Выбери свою<br><span class="coral">игру</span> на <span class="teal">сегодня</span></h1>
+  <p>Простые правила — понятны детям, а азарт и глубина — для взрослых. ПУФ ждёт, пока его покормят и погладят, а «СЛОВИ ЗВЕЗДУ» проверяет реакцию за 30 секунд. Результатом можно поделиться одной кнопкой.</p>
+  <div class="quote">Погладь питомца — он пружинный. Поймай звезду — она светится.</div>
+</header>
+
+<main>
+  <a class="card" href="pet/">
+    <div class="stage pet"><div class="grass"></div><div class="blob" aria-hidden="true">●‿●</div></div>
+    <span class="tag coral">Тамагочи · уют и забота</span>
+    <h2>ПУФ — твой питомец</h2>
+    <p>Живой пружинный пуфик: кормите, играйте, мойте пузырями и укладывайте спать. Он растёт, открывает новые стадии и скучает, когда вас нет.</p>
+    <div class="meta">
+      <span id="petMeta">Стадия: Капелька</span>
+      <span id="petStreak">Дней подряд: 1</span>
+      <span>★ <b id="hubStars">0</b></span>
+      <span>Играть →</span>
+    </div>
+  </a>
+
+  <a class="card" href="catch/">
+    <div class="stage catch"><span class="starfall" aria-hidden="true">★</span></div>
+    <span class="tag teal">Аркада · 30 секунд</span>
+    <h2>СЛОВИ ЗВЕЗДУ</h2>
+    <p>Лопайте светящиеся звёзды, цепляйте золотые и избегайте чёрных бомб. Комбо умножает очки — побейте рекорд за полминуты!</p>
+    <div class="meta">
+      <span id="catchBest">Рекорд: —</span>
+      <span>Топ-5</span>
+      <span>Играть →</span>
+    </div>
+  </a>
+</main>
+
+<div class="linkbox"><div>🔗 <b>Игры связаны:</b> звёздочки из «СЛОВИ ЗВЕЗДУ» летят в копилку ПУФа — на кепку, очки и другие наряды.</div></div>
+<div class="linkbox"><div id="achieveBox">🏆 Достижений: <b id="achCount">0</b> · Эта неделя: <span id="weekDots">○○○○○○○</span> · <span id="catchMeta"></span></div></div>
+<details class="ach-details">
+  <summary>🏆 Все достижения <span id="achCount2"></span></summary>
+  <ul id="achList" class="ach-list"></ul>
+</details>
+
+<div class="linkbox"><div id="teleBox">📊 Плейтест: <span id="teleStats">пока пусто — сыграйте пару забегов</span>
+  <button id="teleExport" class="mini-btn">⬇ Экспорт данных (JSON)</button>
+  <button id="installBtn" class="mini-btn" hidden>📲 Установить игры</button></div></div>
+
+<footer>
+  Без установок и зависимостей · звук синтезируется кодом · прогресс хранится в вашем браузере
+</footer>
+
+<script>
+(function(){
+  try{
+    var save = JSON.parse(localStorage.getItem('puff-save-v1') || 'null');
+    if(save){
+      var stages = ['Капелька','Пуф','Звёздочка','Суперпуф'];
+      var lv = save.level||1;
+      var idx = lv >= 7 ? 3 : lv >= 5 ? 2 : lv >= 3 ? 1 : 0;
+      document.getElementById('petMeta').textContent = 'Стадия: ' + (stages[idx]||'Капелька') + ' · ур. ' + (save.level||1);
+      document.getElementById('petStreak').textContent = 'Дней подряд: ' + (save.streak||1);
+    }
+    var shared = JSON.parse(localStorage.getItem('mini-shared-v1') || '{}');
+    if(shared.stars) document.getElementById('hubStars').textContent = shared.stars;
+    var best = localStorage.getItem('catch-best');
+    if(best) document.getElementById('catchBest').textContent = 'Рекорд: ' + best;
+    var sh = JSON.parse(localStorage.getItem('mini-shared-v1') || '{}');
+    document.getElementById('achCount').textContent = (sh.achievements || []).length;
+    var days = [];
+    for (var i = 6; i >= 0; i--) {
+      var d = new Date(Date.now() - i * 86400000);
+      var key = d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
+      days.push((sh.visitDays || []).indexOf(key) >= 0 ? '●' : '○');
+    }
+    document.getElementById('weekDots').textContent = days.join('');
+    var cs = sh.catchStats || {};
+    document.getElementById('catchMeta').textContent = cs.runs ? ('забегов: ' + cs.runs + ' · лучшая серия: ' + (cs.bestCombo||0)) : '';
+    var ALL_ACH = [
+      ['pet1','Первое поглаживание'],['feed10','Шеф-повар: 10 кормлений'],['wash10','Король пузырей: 10 купаний'],
+      ['level5','Суперпуф: 5-й уровень'],['stars50','Коллекционер: 50 звёздочек'],['sleep5','Спокойной ночи: 5 снов'],
+      ['score100','Первая сотня очков'],['score500','500 очков за забег'],['combo20','Серия из 20 попаданий'],
+      ['gold3','3 золотые звезды за забег'],['runs10','10 забегов сыграно'],['exact5','5 точных попаданий'],
+      ['turbo','Турбо-пуф: секретная скорость'],['berry','Золотая ягода: попробовать'],
+      ['disco1','Диско-режим: секретный код'],['party1','Вечеринка: забег вдвоём']
+    ];
+    var ownedAch = sh.achievements || [];
+    document.getElementById('achCount2').textContent = '(' + ownedAch.length + '/' + ALL_ACH.length + ')';
+    var ul = document.getElementById('achList');
+    ALL_ACH.forEach(function(a){
+      var li = document.createElement('li');
+      var got = ownedAch.indexOf(a[0]) >= 0;
+      li.className = got ? 'open' : '';
+      li.textContent = (got ? '🏆 ' : '🔒 ') + a[1];
+      ul.appendChild(li);
+    });
+    /* --- телеметрия плейтеста: удержание, ретраи, шаринг --- */
+    var tele = null;
+    try { tele = JSON.parse(localStorage.getItem('mini-telemetry-v1') || 'null'); } catch(e2){}
+    if (tele && tele.events && tele.events.length) {
+      var evs = tele.events;
+      var count = function(t){ return evs.filter(function(x){ return x.type === t; }).length; };
+      var starts = count('run_start'), ends = count('run_end') + count('pet_play_end');
+      var shares = count('share_click'), retries = count('retry');
+      var visits = (tele.visits || []).slice().sort();
+      var d1 = '—', d7 = '—';
+      if (visits.length > 1) {
+        var parseK = function(k){ var p = k.split('-'); return Date.UTC(+p[0], +p[1]-1, +p[2]); };
+        var diffs = visits.map(function(k){ return Math.round((parseK(k) - parseK(visits[0])) / 86400000); });
+        d1 = diffs.indexOf(1) >= 0 ? 'да' : 'нет';
+        d7 = diffs.some(function(x){ return x >= 6 && x <= 8; }) ? 'да' : 'нет';
+      }
+      document.getElementById('teleStats').textContent =
+        'дней игры: ' + visits.length + ' · D1: ' + d1 + ' · D7: ' + d7 +
+        ' · забегов: ' + starts + ' · ретраи: ' + (starts ? Math.round(retries/starts*100) : 0) + '%' +
+        ' · шаринг: ' + (ends ? Math.round(shares/ends*100) : 0) + '% от финишей' +
+        ' · копирований: ' + count('copy_done');
+    }
+    document.getElementById('teleExport').addEventListener('click', function(){
+      var raw = localStorage.getItem('mini-telemetry-v1') || '{"events":[],"visits":[]}';
+      var blob = new Blob([raw], { type: 'application/json' });
+      var a = document.createElement('a');
+      a.href = URL.createObjectURL(blob); a.download = 'mini-games-playtest.json';
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(function(){ URL.revokeObjectURL(a.href); }, 4000);
+    });
+  }catch(e){}
+  /* установка PWA, когда браузер предложит */
+  var deferredInstall = null;
+  window.addEventListener('beforeinstallprompt', function(ev){
+    ev.preventDefault(); deferredInstall = ev;
+    var b = document.getElementById('installBtn'); if (b) b.hidden = false;
+  });
+  var installBtn = document.getElementById('installBtn');
+  if (installBtn) installBtn.addEventListener('click', function(){
+    if (!deferredInstall) return;
+    deferredInstall.prompt();
+    deferredInstall.userChoice.then(function(){ deferredInstall = null; installBtn.hidden = true; });
+  });
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('sw.js').catch(function(){});
+  }
+})();
+</script>
+</body>
+</html>

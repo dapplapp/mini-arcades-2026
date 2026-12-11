@@ -1,0 +1,13 @@
+{
+  "name": "ПУФ и СЛОВИ ЗВЕЗДУ — мини-игры",
+  "short_name": "Мини-игры",
+  "description": "Виртуальный питомец ПУФ и 30-секундная аркада СЛОВИ ЗВЕЗДУ. Играть сразу, без установок.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#FFF6E9",
+  "theme_color": "#232946",
+  "icons": [
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}

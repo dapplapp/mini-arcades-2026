@@ -1,0 +1,873 @@
+'use strict';
+/* ПУФ — виртуальный питомец. Чистая логика + браузерный слой. */
+
+var SAVE_KEY = 'puff-save-v1';
+var SHARED_KEY = 'mini-shared-v1';
+
+var STAGES = ['Капелька', 'Пуф', 'Звёздочка', 'Суперпуф'];
+var WEATHERS = [
+  { id: 'moroz',     name: 'Мороз',       emoji: '❄️', fx: 'snow',  line: 'На улице скрипит снег. ПУФу холодно — бодрость тает быстрее.' },
+  { id: 'zhara',     name: 'Жара',        emoji: '☀️', fx: 'none',  line: 'Солнце печёт. ПУФ хочет пить и спать подольше.' },
+  { id: 'dozhd',     name: 'Дождь',       emoji: '🌧️', fx: 'rain',  line: 'Дождь стучит по крыше. Чистота падает вдвойне, зато ПУФ слушает стук.' },
+  { id: 'mokryy',    name: 'Мокрый снег', emoji: '🌨️', fx: 'snow',  line: 'На улице тихо и снежно. ПУФ смотрит в окно.' },
+  { id: 'snegopad',  name: 'Снегопад',    emoji: '🌨️', fx: 'snow',  line: 'Снег валит хлопьями! ПУФ в восторге.' },
+  { id: 'tuman',     name: 'Туман',       emoji: '🌫️', fx: 'fog',   line: 'Туман укрыл всё вокруг. ПУФу немного таинственно.' },
+  { id: 'veter',     name: 'Ветер',       emoji: '💨', fx: 'leaves', line: 'Ветер гоняет листики. ПУФ гоняется за ними.' },
+  { id: 'ottepel',   name: 'Оттепель',    emoji: '💧', fx: 'rain',  line: 'Капель с крыши! Это лучшая музыка для ПУФа.' }
+];
+var FOODS = {
+  semechki: { emoji: '🌻', hunger: 20, happy: 8,  energy: 0,  clean: 0,  phrase: 'Семечки! Щёлкай — не торопись.' },
+  tvorog:   { emoji: '🥣', hunger: 30, happy: 3,  energy: 4,  clean: 0,  phrase: 'Творожок! Нежный и сладкий.' },
+  moloko:   { emoji: '🥛', hunger: 15, happy: 2,  energy: 8,  clean: 2,  phrase: 'Молоко из кружки. Тепло и уютно.' },
+  kolbasa:  { emoji: '🍖', hunger: 45, happy: 5,  energy: 2,  clean: -4, phrase: 'Колбаска! Очень сытно. Пальцы теперь жирные.' },
+  goldenberry: { emoji: '✨', hunger: 35, happy: 25, energy: 15, clean: 5, phrase: 'ЗОЛОТАЯ ЯГОДА! Блестит и пахнет праздником!' }
+};
+var ACCESSORIES = [
+  { id: 'cap',     cost: 10 },
+  { id: 'glasses', cost: 25 },
+  { id: 'wreath',  cost: 40 },
+  { id: 'scarf',   cost: 60 }
+];
+var QUESTS = [
+  { id: 'feed3',  text: 'Покорми ПУФа 3 раза', goal: 3 },
+  { id: 'wash2',  text: 'Помой ПУФа 2 раза (пузыри!)', goal: 2 },
+  { id: 'pet10',  text: 'Погладь ПУФа 10 раз', goal: 10 },
+  { id: 'play1',  text: 'Поиграй в «Звёздный дождь» 1 раз', goal: 1 },
+  { id: 'sleep1', text: 'Уложи ПУФа спать 1 раз', goal: 1 }
+];
+var JOKES = [
+  'Почему пуфы не тонут? Потому что они пружинные!',
+  'Что сказал пуф сок? «Выжми меня!»',
+  'Я не толстый. Я — пуф-модель плюс.',
+  'Считаю овец: одна… две… все мои.',
+  'Мой суперсила — спать в любой позе.'
+];
+var PHRASES_IDLE = [
+  'Мур…', 'Поиграй со мной?', 'Пахнет семечками!',
+  'Смотри, какие звёзды сегодня!', 'У меня сегодня отличное настроение!',
+  'Ура!', 'Я — ПУФ, и я пружинный!', 'В саду так тепло и уютно, правда?'
+];
+
+/* ---------- чистые функции (тестируются отдельно) ---------- */
+function clamp100(v) { return Math.max(0, Math.min(100, v)); }
+function stageIndexForLevel(level) {
+  if (level >= 7) return 3;
+  if (level >= 5) return 2;
+  if (level >= 3) return 1;
+  return 0;
+}
+function stageForLevel(level) { return STAGES[stageIndexForLevel(level)]; }
+function xpNeedForLevel(level) { return 30 + level * 20; }
+function dateKey(d) {
+  d = d || new Date();
+  return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+}
+function hashString(s) { var h = 0; for (var i = 0; i < s.length; i++) { h = ((h << 5) - h + s.charCodeAt(i)) | 0; } return Math.abs(h); }
+function weatherForDate(key) { return WEATHERS[hashString(key) % WEATHERS.length]; }
+function questForDate(key) { return QUESTS[hashString(key + 'quest') % QUESTS.length]; }
+function decayFor(seconds, weatherId, sleeping) {
+  var s = Math.max(0, Math.min(seconds, 8 * 3600));
+  var m = s / 60;
+  var hunger = 1.0 * m, happy = 0.7 * m, clean = 0.5 * m, energy = 0.6 * m;
+  if (weatherId === 'dozhd' || weatherId === 'ottepel') clean *= 2;
+  if (weatherId === 'moroz' || weatherId === 'zhara') energy *= 1.5;
+  if (sleeping) { energy = -140 * m; hunger *= 0.4; happy *= 0.4; clean *= 0.3; }
+  return { hunger: hunger, happy: happy, energy: energy, clean: clean };
+}
+function applyDecay(state, seconds, weatherId) {
+  var d = decayFor(seconds, weatherId, !!state.sleeping);
+  state.hunger = clamp100(state.hunger - d.hunger);
+  state.happy = clamp100(state.happy - d.happy);
+  state.energy = clamp100(state.energy - d.energy);
+  state.clean = clamp100(state.clean - d.clean);
+  if (state.hunger <= 1) state.happy = clamp100(state.happy - seconds / 60 * 2);
+  return state;
+}
+function addXp(state, amount) {
+  state.xp += amount;
+  var leveled = false;
+  while (state.xp >= xpNeedForLevel(state.level)) {
+    state.xp -= xpNeedForLevel(state.level);
+    state.level += 1;
+    leveled = true;
+  }
+  return leveled;
+}
+function moodFor(state) {
+  if (state.sleeping || state.energy < 25) return 'sleepy';
+  if (state.hunger < 30) return 'hungry';
+  return 'happy';
+}
+/* Серия с «заморозкой»: пропуск одного дня не сжигает серию (гибкость > жёсткости). */
+function daysBetween(keyA, keyB) {
+  var a = String(keyA).split('-'), b = String(keyB).split('-');
+  var ms = Date.UTC(+b[0], +b[1] - 1, +b[2]) - Date.UTC(+a[0], +a[1] - 1, +a[2]);
+  return Math.round(ms / 86400000);
+}
+function streakAfterGap(prevKey, todayKey, current) {
+  var diff = daysBetween(prevKey, todayKey);
+  if (diff <= 0) return current;
+  if (diff === 1) return current + 1;
+  if (diff === 2) return current; /* заморожен на один пропущенный день */
+  return 1;
+}
+if (typeof window !== 'undefined') {
+  window.__puffLogic = { clamp100: clamp100, stageForLevel: stageForLevel, xpNeedForLevel: xpNeedForLevel,
+    weatherForDate: weatherForDate, questForDate: questForDate, decayFor: decayFor, applyDecay: applyDecay,
+    addXp: addXp, moodFor: moodFor, dateKey: dateKey, daysBetween: daysBetween, streakAfterGap: streakAfterGap };
+}
+
+/* ---------- браузерный слой ---------- */
+(function () {
+  if (typeof document === 'undefined') return;
+  var $ = function (id) { return document.getElementById(id); };
+  var stageEl = $('stage'), petSvg = $('petSvg'), bubble = $('bubble');
+
+  function defaultState() {
+    var today = dateKey();
+    var q = questForDate(today);
+    return {
+      name: 'Пуф', level: 1, xp: 0,
+      hunger: 82, happy: 85, energy: 85, clean: 90,
+      accessory: null, owned: [], sleeping: false,
+      streak: 1, lastDate: today, lastSeen: Date.now(),
+      quest: { id: q.id, text: q.text, goal: q.goal, progress: 0, done: false },
+      petsToday: 0, sound: true,
+      born: Date.now(), lastFood: null, sameFood: 0,
+      stats: { pets: 0, feeds: 0, washes: 0, plays: 0, sleeps: 0, starsCaught: 0 }
+    };
+  }
+  function load() {
+    try {
+      var raw = localStorage.getItem(SAVE_KEY);
+      if (!raw) return defaultState();
+      var s = JSON.parse(raw);
+      var base = defaultState();
+      for (var k in base) if (!(k in s)) s[k] = base[k];
+      s.stats = Object.assign({}, base.stats, s.stats || {});
+      return s;
+    } catch (e) { return defaultState(); }
+  }
+  function loadStars() {
+    try { return (JSON.parse(localStorage.getItem(SHARED_KEY) || '{}').stars) || 0; } catch (e) { return 0; }
+  }
+  function setStars(n) {
+    var shared = {};
+    try { shared = JSON.parse(localStorage.getItem(SHARED_KEY) || '{}'); } catch (e) {}
+    shared.stars = Math.max(0, n);
+    try { localStorage.setItem(SHARED_KEY, JSON.stringify(shared)); } catch (e) {}
+    $('starsCount').textContent = shared.stars;
+    return shared.stars;
+  }
+
+  var state = load();
+  var weather = weatherForDate(dateKey());
+  var awaySeconds = 0, partyMode = false;
+
+  /* серия дней + офлайн-распад + сегодняшний квест */
+  (function rollDay() {
+    var today = dateKey();
+    if (state.lastDate !== today) {
+      state.streak = streakAfterGap(state.lastDate, today, state.streak || 1);
+      state.lastDate = today;
+      state.petsToday = 0;
+      var q = questForDate(today);
+      state.quest = { id: q.id, text: q.text, goal: q.goal, progress: 0, done: false };
+    }
+    awaySeconds = Math.floor((Date.now() - (state.lastSeen || Date.now())) / 1000);
+    if (awaySeconds > 5) {
+      var before = { hunger: state.hunger, happy: state.happy, energy: state.energy, clean: state.clean };
+      applyDecay(state, awaySeconds, weather.id);
+      if (awaySeconds > 120) {
+        setTimeout(function () {
+          showModal('С возвращением!',
+            'Пока вас не было (' + Math.floor(awaySeconds / 60) + ' мин), ПУФ жил своей жизнью:\n' +
+            'сытость ' + Math.round(before.hunger) + ' → ' + Math.round(state.hunger) +
+            ', чистота ' + Math.round(before.clean) + ' → ' + Math.round(state.clean) + '.\n' +
+            'Он скучал и смотрел в окно.');
+        }, 600);
+      }
+    }
+    state.lastSeen = Date.now();
+  })();
+
+  function readShared() {
+    try { return JSON.parse(localStorage.getItem(SHARED_KEY) || '{}') || {}; } catch (e) { return {}; }
+  }
+  function writeShared(obj) {
+    try { localStorage.setItem(SHARED_KEY, JSON.stringify(obj)); } catch (e) {}
+    var el = $('starsCount'); if (el) el.textContent = obj.stars || 0;
+  }
+  function markVisit() {
+    var sh = readShared();
+    var today = dateKey();
+    sh.visitDays = sh.visitDays || [];
+    if (sh.visitDays.indexOf(today) < 0) { sh.visitDays.push(today); sh.visitDays = sh.visitDays.slice(-30); writeShared(sh); }
+  }
+  var ACHIEVEMENTS = [
+    { id: 'pet1',    label: 'Первое поглаживание' },
+    { id: 'feed10',  label: 'Шеф-повар: 10 кормлений' },
+    { id: 'wash10',  label: 'Король пузырей: 10 купаний' },
+    { id: 'level5',  label: 'Суперпуф: 5-й уровень' },
+    { id: 'stars50', label: 'Коллекционер: 50 звёздочек' },
+    { id: 'sleep5',  label: 'Спокойной ночи: 5 снов' },
+    { id: 'turbo',   label: 'Турбо-пуф: секретная скорость' },
+    { id: 'berry',   label: 'Золотая ягода: попробовать' }
+  ];
+  function unlock(id) {
+    var sh = readShared();
+    sh.achievements = sh.achievements || [];
+    if (sh.achievements.indexOf(id) >= 0) return;
+    sh.achievements.push(id);
+    writeShared(sh);
+    var a = ACHIEVEMENTS.filter(function (x) { return x.id === id; })[0];
+    if (a) showToast('🏆 Достижение: ' + a.label);
+    sfx.levelup();
+  }
+  function checkAchievements() {
+    var st = state.stats || {};
+    if (st.pets >= 1) unlock('pet1');
+    if (st.feeds >= 10) unlock('feed10');
+    if (st.washes >= 10) unlock('wash10');
+    if (state.level >= 5) unlock('level5');
+    if (st.sleeps >= 5) unlock('sleep5');
+    if (loadStars() >= 50) unlock('stars50');
+    if (st.feeds >= 1 && state.lastFood === 'goldenberry') unlock('berry');
+  }
+  function showToast(text) {
+    var t = $('toast'); if (!t) return;
+    t.textContent = text; t.classList.add('show');
+    clearTimeout(showToast._t);
+    showToast._t = setTimeout(function () { t.classList.remove('show'); }, 3400);
+  }
+  function buzz(ms) { try { if (navigator.vibrate) navigator.vibrate(ms || 10); } catch (e) {} }
+
+  /* Локальная телеметрия плейтеста: события только в браузере игрока, экспорт — с хаба. */
+  var TELE_KEY = 'mini-telemetry-v1';
+  function tele(type, data) {
+    try {
+      var t = JSON.parse(localStorage.getItem(TELE_KEY) || '{"events":[],"visits":[]}');
+      var d = new Date();
+      var day = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+      if (type === 'visit' && t.visits.indexOf(day) < 0) t.visits.push(day);
+      var ev = { t: Date.now(), day: day, type: type, game: 'pet' };
+      if (data) for (var k in data) ev[k] = data[k];
+      t.events.push(ev);
+      t.events = t.events.slice(-500);
+      localStorage.setItem(TELE_KEY, JSON.stringify(t));
+    } catch (e) {}
+  }
+
+  var lastSaveAt = 0;
+  function save(force) {
+    var now = Date.now();
+    if (!force && now - lastSaveAt < 5000) return; /* рендер идёт раз в секунду — пишем в storage не чаще 5 с */
+    lastSaveAt = now;
+    state.lastSeen = now;
+    try { localStorage.setItem(SAVE_KEY, JSON.stringify(state)); } catch (e) {}
+  }
+  document.addEventListener('visibilitychange', function () { if (document.hidden) save(true); });
+  window.addEventListener('pagehide', function () { save(true); });
+
+  /* --- звук: WebAudio, без файлов --- */
+  var audioCtx = null;
+  function tone(freq, dur, type, vol, slideTo) {
+    if (!state.sound) return;
+    try {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      var t = audioCtx.currentTime;
+      var o = audioCtx.createOscillator(), g = audioCtx.createGain();
+      o.type = type || 'sine'; o.frequency.setValueAtTime(freq, t);
+      if (slideTo) o.frequency.exponentialRampToValueAtTime(slideTo, t + dur);
+      g.gain.setValueAtTime(vol || 0.12, t);
+      g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+      o.connect(g); g.connect(audioCtx.destination);
+      o.start(t); o.stop(t + dur + 0.02);
+    } catch (e) {}
+  }
+  var sfx = {
+    pop: function () { tone(520, 0.12, 'sine', 0.12, 880); },
+    nom: function () { tone(180, 0.12, 'triangle', 0.16, 90); setTimeout(function () { tone(160, 0.12, 'triangle', 0.16, 80); }, 130); },
+    bubble: function () { tone(700, 0.18, 'sine', 0.1, 1200); },
+    squeak: function () { tone(900, 0.14, 'sine', 0.1, 1500); },
+    star: function (n) { tone(600 + Math.min(n, 10) * 60, 0.14, 'triangle', 0.14); },
+    levelup: function () { [523, 659, 784, 1046].forEach(function (f, i) { setTimeout(function () { tone(f, 0.22, 'triangle', 0.14); }, i * 110); }); },
+    sleep: function () { tone(392, 0.4, 'sine', 0.08); setTimeout(function () { tone(330, 0.5, 'sine', 0.08); }, 240); }
+  };
+
+  /* --- рендер --- */
+  var phraseTimer = null;
+  function say(text, holdMs) {
+    bubble.textContent = text;
+    if (phraseTimer) clearTimeout(phraseTimer);
+    if (holdMs) phraseTimer = setTimeout(idlePhrase, holdMs);
+  }
+  function idlePhrase() {
+    var p;
+    if (state.sleeping) p = 'Мур… (спит)';
+    else if (state.hunger < 25) p = 'Хочу вкусненькое…';
+    else if (state.energy < 25) p = 'Глаза закрываются…';
+    else if (state.clean < 25) p = 'Я грязный! Пора купаться.';
+    else if (Math.random() < 0.22) p = JOKES[Math.floor(Math.random() * JOKES.length)];
+    else p = PHRASES_IDLE[Math.floor(Math.random() * PHRASES_IDLE.length)];
+    say(p);
+  }
+  function render() {
+    var vals = { hunger: state.hunger, happy: state.happy, energy: state.energy, clean: state.clean };
+    for (var key in vals) {
+      $('fill-' + key).style.width = clamp100(vals[key]) + '%';
+      $('val-' + key).textContent = Math.round(vals[key]);
+      var barEl = $('bar-' + key);
+      barEl.setAttribute('aria-valuenow', Math.round(vals[key]));
+      barEl.classList.toggle('low', vals[key] < 25);
+    }
+    var need = xpNeedForLevel(state.level);
+    $('fill-xp').style.width = Math.min(100, state.xp / need * 100) + '%';
+    $('bar-xp').setAttribute('aria-valuenow', Math.round(state.xp / need * 100));
+    $('levelNum').textContent = state.level;
+    $('xpText').textContent = state.xp + ' / ' + need + ' опыта';
+    $('stageBadge').textContent = stageForLevel(state.level);
+    $('petName').textContent = state.name;
+    $('streakNum').textContent = state.streak;
+    var hadTurbo = petSvg.classList.contains('turbo');
+    petSvg.setAttribute('class', 'pet-svg mood-' + moodFor(state) + (hadTurbo ? ' turbo' : ''));
+    var mud = $('mudSpots'); if (mud) mud.hidden = state.clean >= 30;
+    var lids = $('sleepEyes'); if (lids) lids.hidden = moodFor(state) !== 'sleepy';
+    var diary = $('diaryLine');
+    if (diary) {
+      var ageDays = Math.max(1, Math.floor((Date.now() - (state.born || Date.now())) / 86400000) + 1);
+      var s = state.stats || {};
+      diary.textContent = '📖 Дневник: с ПУФом уже ' + ageDays + ' дн. · поглаживаний ' + (s.pets || 0) +
+        ' · кормлений ' + (s.feeds || 0) + ' · купаний ' + (s.washes || 0) + ' · игр ' + (s.plays || 0) +
+        ' · снов ' + (s.sleeps || 0) + ' · звёзд поймано ' + (s.starsCaught || 0) + '.';
+    }
+    $('zzz').hidden = !state.sleeping;
+    stageEl.classList.toggle('sleeping', !!state.sleeping);
+    $('sleepBtn').classList.toggle('sleeping-on', !!state.sleeping);
+    $('sleepBtn').querySelector('span').textContent = state.sleeping ? 'Разбудить' : 'Спать';
+    $('feedBtn').disabled = !!state.sleeping;
+    $('playBtn').disabled = !!state.sleeping;
+    $('washBtn').disabled = !!state.sleeping;
+    /* уши растут со стадией */
+    var sIdx = stageIndexForLevel(state.level);
+    var earScale = 0.7 + sIdx * 0.25;
+    $('earL').setAttribute('transform', 'translate(105 58) scale(' + earScale + ') translate(-105 -58)');
+    $('earR').setAttribute('transform', 'translate(195 58) scale(' + earScale + ') translate(-195 -58)');
+    /* аксессуары */
+    ACCESSORIES.forEach(function (a) { $('acc-' + a.id).hidden = state.accessory !== a.id; });
+    document.querySelectorAll('.acc-btn').forEach(function (b) {
+      var id = b.getAttribute('data-acc');
+      var owned = state.owned.indexOf(id) >= 0;
+      b.classList.toggle('equipped', state.accessory === id);
+      var accDef = ACCESSORIES.filter(function (a) { return a.id === id; })[0];
+      var cant = !owned && loadStars() < accDef.cost;
+      b.classList.toggle('cant', cant);
+      var costEl = b.querySelector('.acc-cost');
+      if (costEl) costEl.textContent = owned ? (state.accessory === id ? 'надето ✓' : 'надеть') : ('★ ' + accDef.cost + (cant ? ' · не хватает ' + (accDef.cost - loadStars()) + ' ★' : ''));
+    });
+    var goldenBtn = document.querySelector('.golden-food');
+    if (goldenBtn) goldenBtn.style.display = state.level >= 5 ? '' : 'none';
+    /* квест */
+    var q = state.quest;
+    $('questLine').textContent = q.done
+      ? '★ Задание дня выполнено: «' + q.text + '». ПУФ светится!'
+      : 'Задание дня: «' + q.text + '» — ' + Math.min(q.progress, q.goal) + '/' + q.goal + (q.goal > 1 ? '' : '') + '.';
+    $('soundBtn').textContent = state.sound ? '🔊' : '🔇';
+    $('soundBtn').setAttribute('aria-pressed', state.sound ? 'true' : 'false');
+    save();
+    checkAchievements();
+  }
+
+  function setTimeOfDay() {
+    var now = new Date();
+    var h = now.getHours();
+    stageEl.classList.remove('time-morning', 'time-day', 'time-evening', 'time-night');
+    stageEl.classList.add(h >= 22 || h < 5 ? 'time-night' : h < 12 ? 'time-morning' : h < 17 ? 'time-day' : 'time-evening');
+    /* солнце/луна идут по дуге в зависимости от часа */
+    var body = $('skyBody');
+    if (body) {
+      var mins = h + now.getMinutes() / 60;
+      var isNight = h >= 22 || h < 5;
+      var phase;
+      if (isNight) phase = (((mins + 24 - 18) % 24) / 12);
+      else phase = Math.max(0, Math.min(1, (mins - 6) / 12));
+      body.className = 'sky-body ' + (isNight ? 'moon' : 'sun');
+      body.textContent = isNight ? '🌙' : '☀️';
+      body.style.left = (8 + phase * 78) + '%';
+      body.style.top = (16 - Math.sin(phase * Math.PI) * 9) + '%';
+    }
+  }
+  function renderWeather() {
+    $('weatherLine').textContent = weather.emoji + ' Сегодня: ' + weather.name + '. ' + weather.line;
+    var fx = $('weatherFx');
+    fx.innerHTML = '';
+    var i, el;
+    if (weather.fx === 'rain') {
+      for (i = 0; i < 42; i++) { el = document.createElement('div'); el.className = 'wdrop'; el.style.left = Math.random() * 100 + '%'; el.style.animationDelay = (Math.random() * 0.7) + 's'; fx.appendChild(el); }
+    } else if (weather.fx === 'snow') {
+      for (i = 0; i < 34; i++) { el = document.createElement('div'); el.className = 'wsnow'; el.style.left = Math.random() * 100 + '%'; el.style.animationDelay = (Math.random() * 3.4) + 's'; fx.appendChild(el); }
+    } else if (weather.fx === 'fog') {
+      el = document.createElement('div'); el.className = 'wfog'; fx.appendChild(el);
+    } else if (weather.fx === 'leaves') {
+      for (i = 0; i < 7; i++) { el = document.createElement('div'); el.className = 'wleaf'; el.textContent = '🍃'; el.style.top = (10 + Math.random() * 50) + '%'; el.style.animationDelay = (Math.random() * 4) + 's'; fx.appendChild(el); }
+    }
+  }
+
+  /* --- эффекты --- */
+  function fx(text, xPct, yPct) {
+    var el = document.createElement('div');
+    el.className = 'fx'; el.textContent = text;
+    el.style.left = (xPct || 50) + '%'; el.style.top = (yPct || 45) + '%';
+    $('fxLayer').appendChild(el);
+    setTimeout(function () { el.remove(); }, 1200);
+  }
+  function jump() {
+    var el = $('petSquash');
+    if (el.animate) {
+      el.animate([
+        { transform: 'scale(1,1) translateY(0)' },
+        { transform: 'scale(1.12,0.82) translateY(6px)', offset: 0.25 },
+        { transform: 'scale(0.9,1.14) translateY(-26px)', offset: 0.55 },
+        { transform: 'scale(1.05,0.95) translateY(0)', offset: 0.8 },
+        { transform: 'scale(1,1) translateY(0)' }
+      ], { duration: 620, easing: 'ease-out' });
+    } else { sfx.pop(); }
+  }
+  function questProgress(id, by) {
+    if (state.quest.id === id && !state.quest.done) {
+      state.quest.progress += (by || 1);
+      if (state.quest.progress >= state.quest.goal) {
+        state.quest.done = true;
+        setStars(loadStars() + 5);
+        say('Задание дня — готово! +5 ★', 3500);
+        sfx.levelup();
+      }
+    }
+  }
+  function gainXp(n) {
+    if (addXp(state, n)) {
+      sfx.levelup();
+      setTimeout(function () {
+        showModal('Новая стадия: ' + stageForLevel(state.level) + '!',
+          state.name + ' вырос до уровня ' + state.level + '.\nНовая стадия — «' + stageForLevel(state.level) + '». Уши ПУФа стали больше, а настроение — лучше!\nЗагляните в магазин нарядов: там уже ждут аксессуары.');
+        for (var i = 0; i < 8; i++) setTimeout(function () { fx('⭐', 30 + Math.random() * 40, 35 + Math.random() * 20); }, i * 110);
+      }, 350);
+    }
+  }
+
+  /* --- действия --- */
+  var petting = 0;
+  var clickTimes = [];
+  var justDragged = false;
+  /* ПУФа можно перетаскивать по комнате — отпустите, и он пружинно вернётся */
+  (function dragPet() {
+    var btn = $('petBtn');
+    var sx = 0, sy = 0, dragging = false, baseLeft = 0, baseBottom = 48;
+    btn.addEventListener('pointerdown', function (e) {
+      sx = e.clientX; sy = e.clientY; dragging = false;
+      var r = btn.getBoundingClientRect();
+      baseLeft = r.left + r.width / 2;
+      baseBottom = stageEl.getBoundingClientRect().bottom - r.bottom;
+      btn.setPointerCapture && e.pointerId !== undefined && btn.setPointerCapture(e.pointerId);
+    });
+    btn.addEventListener('pointermove', function (e) {
+      if (e.buttons !== 1 && e.pointerType === 'mouse') return;
+      var dx = e.clientX - sx, dy = e.clientY - sy;
+      if (!dragging && Math.hypot(dx, dy) > 7) dragging = true;
+      if (dragging) {
+        btn.style.transition = 'none';
+        btn.style.left = (baseLeft + dx) + 'px';
+        btn.style.bottom = Math.max(30, baseBottom - dy) + 'px';
+      }
+    });
+    function release() {
+      if (!dragging) return;
+      dragging = false; justDragged = true;
+      btn.style.transition = 'left .45s cubic-bezier(.2,1.6,.4,1), bottom .45s cubic-bezier(.2,1.6,.4,1)';
+      btn.style.left = ''; btn.style.bottom = '';
+      setTimeout(function () { btn.style.transition = ''; justDragged = false; }, 480);
+      jump(); sfx.pop();
+      say(['Вжик! Я тут!', 'Пружинка — это я!', 'Перенёс меня? Мур!'][Math.floor(Math.random() * 3)], 2200);
+      state.happy = clamp100(state.happy + 3);
+      state.stats.pets += 1;
+      render();
+    }
+    btn.addEventListener('pointerup', release);
+    btn.addEventListener('pointercancel', release);
+  })();
+  $('petBtn').addEventListener('click', function () {
+    if (justDragged) return;
+    if (state.sleeping) { say('Тшш… ПУФ спит. Разбудите кнопкой «Разбудить».', 2500); return; }
+    jump(); sfx.pop(); buzz(8);
+    state.happy = clamp100(state.happy + 2);
+    petting += 1; state.petsToday += 1;
+    state.stats.pets += 1;
+    /* секрет: 20 быстрых кликов — турбо-режим */
+    var nowTs = Date.now();
+    clickTimes = clickTimes.filter(function (t) { return nowTs - t < 3000; });
+    clickTimes.push(nowTs);
+    if (clickTimes.length >= 20) {
+      clickTimes = [];
+      var svg = $('petSvg');
+      svg.classList.add('turbo');
+      unlock('turbo');
+      say('ТУРБО-ПУФ! Слишком быстро!', 2600);
+      setTimeout(function () { svg.classList.remove('turbo'); }, 2600);
+    }
+    questProgress('pet10', 1);
+    if (petting % 5 === 0) { gainXp(2); fx('💛'); }
+    if (petting % 3 === 0) say(['Ещё! Ещё!', 'Мур-мур!', 'Пружинка работает!', 'Мур-пуф!'][Math.floor(Math.random() * 4)], 2200);
+    render();
+  });
+
+  $('feedBtn').addEventListener('click', function () {
+    $('foodTray').hidden = !$('foodTray').hidden;
+    if (!$('foodTray').hidden) $('shopTray').hidden = true;
+  });
+  document.querySelectorAll('.food[data-food]').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var foodId = btn.getAttribute('data-food');
+      var food = FOODS[foodId];
+      if (!food || state.sleeping) return;
+      sfx.nom(); jump(); buzz(14);
+      if (state.lastFood === foodId) state.sameFood += 1; else { state.lastFood = foodId; state.sameFood = 1; }
+      state.stats.feeds += 1;
+      tele('feed', { food: foodId });
+      var happyGain = state.sameFood >= 3 ? 0 : food.happy;
+      state.hunger = clamp100(state.hunger + food.hunger);
+      state.happy = clamp100(state.happy + happyGain);
+      state.energy = clamp100(state.energy + food.energy);
+      state.clean = clamp100(state.clean + food.clean);
+      gainXp(6);
+      questProgress('feed3', 1);
+      var fly = document.createElement('div');
+      fly.className = 'food-fly'; fly.textContent = food.emoji;
+      fly.style.left = '12%'; fly.style.top = '70%';
+      $('stage').appendChild(fly);
+      if (fly.animate) {
+        fly.animate([
+          { transform: 'translate(0,0) rotate(0deg) scale(1)' },
+          { transform: 'translate(' + (stageEl.clientWidth * 0.32) + 'px,-90px) rotate(200deg) scale(1.2)' },
+          { transform: 'translate(' + (stageEl.clientWidth * 0.42) + 'px,-30px) rotate(340deg) scale(.4)', opacity: 0.2 }
+        ], { duration: 750, easing: 'ease-in' }).onfinish = function () { fly.remove(); };
+      } else setTimeout(function () { fly.remove(); }, 750);
+      setTimeout(function () {
+        say(state.sameFood >= 3 ? 'Опять то же самое? Давай другое!' : food.phrase, 3400);
+        fx(food.emoji, 48, 52);
+      }, 500);
+      render();
+    });
+  });
+
+  $('washBtn').addEventListener('click', function () {
+    if (state.sleeping) return;
+    sfx.bubble(); setTimeout(sfx.squeak, 260); buzz(10);
+    state.stats.washes += 1;
+    tele('wash');
+    state.clean = clamp100(state.clean + 30);
+    state.happy = clamp100(state.happy + 4);
+    gainXp(5);
+    questProgress('wash2', 1);
+    for (var i = 0; i < 12; i++) {
+      (function (n) {
+        setTimeout(function () {
+          var b = document.createElement('div');
+          b.className = 'bubbles-fx';
+          b.style.left = (34 + Math.random() * 32) + '%';
+          b.style.bottom = '26%';
+          b.style.width = b.style.height = (18 + Math.random() * 26) + 'px';
+          $('fxLayer').appendChild(b);
+          setTimeout(function () { b.remove(); }, 1650);
+        }, n * 90);
+      })(i);
+    }
+    say('Пузыри! Я как новенький!', 3200);
+    jump(); render();
+  });
+
+  $('sleepBtn').addEventListener('click', function () {
+    state.sleeping = !state.sleeping;
+    if (state.sleeping) {
+      sfx.sleep();
+      state.stats.sleeps += 1;
+      say('Спокойной ночи… Мур.', 3000);
+      questProgress('sleep1', 1);
+      $('foodTray').hidden = true;
+    } else {
+      sfx.pop();
+      say('Выспался! Доброе утро!', 3000);
+      gainXp(4);
+    }
+    render();
+  });
+
+  /* мини-игра «Звёздный дождь» внутри комнаты */
+  var catchInt = null, catchLeft = 0, catchScore = 0;
+  function spawnCatchStar(layer) {
+    var s = document.createElement('button');
+    s.className = 'catch-star'; s.textContent = '★';
+    s.style.left = (6 + Math.random() * 82) + '%';
+    s.setAttribute('aria-label', 'Звезда');
+    s.tabIndex = -1;
+    s.addEventListener('pointerdown', function () {
+      s.remove(); catchScore += 1;
+      state.happy = clamp100(state.happy + 3);
+      setStars(loadStars() + 1);
+      gainXp(1);
+      sfx.star(catchScore);
+      fx('★', 20 + Math.random() * 60, 40);
+      $('catchTimer').textContent = '★ ' + catchScore + ' · ' + catchLeft + 'с';
+      render();
+    });
+    layer.appendChild(s);
+    setTimeout(function () { if (s.parentNode) s.remove(); }, 2350);
+  }
+  $('playBtn').addEventListener('click', function () {
+    if (state.sleeping || catchInt) return;
+    $('foodTray').hidden = true; $('shopTray').hidden = true;
+    var layer = $('catchLayer'), timer = $('catchTimer');
+    layer.hidden = false; timer.hidden = false;
+    catchScore = 0; catchLeft = 15;
+    timer.textContent = '★ 0 · 15с — ловите звёзды!';
+    say('Звёзды падают! Ловите быстрее!', 2600);
+    jump(); sfx.pop(); buzz(12);
+    /* цепочка таймеров: темп растёт к финалу, останавливается одним флагом */
+    var spawnTimerId = null;
+    var catchRun = true;
+    function scheduleStar() {
+      if (!catchRun) return;
+      spawnTimerId = setTimeout(function () {
+        if (!catchRun) return;
+        spawnCatchStar(layer);
+        scheduleStar(Math.max(270, 540 - (15 - catchLeft) * 20));
+      }, Math.max(270, 540 - (15 - catchLeft) * 20));
+    }
+    scheduleStar();
+    catchInt = setInterval(function () {
+      catchLeft -= 1;
+      timer.textContent = '★ ' + catchScore + ' · ' + catchLeft + 'с';
+      if (catchLeft <= 0) {
+        clearInterval(catchInt); clearTimeout(spawnTimerId); catchRun = false; catchInt = null;
+        layer.hidden = true; timer.hidden = true; layer.innerHTML = '';
+        state.stats.plays += 1;
+        state.stats.starsCaught += catchScore;
+        tele('pet_play_end', { score: catchScore });
+        var bonus = Math.floor(catchScore / 5);
+        if (bonus > 0) { setStars(loadStars() + bonus); gainXp(bonus * 2); }
+        state.happy = clamp100(state.happy + Math.min(15, catchScore));
+        questProgress('play1', 1);
+        say('Поймано звёзд: ' + catchScore + (bonus ? '. Бонус +' + bonus + ' ★' : '.') + ' Ура!', 3800);
+        sfx.levelup();
+        render();
+      }
+    }, 1000);
+  });
+
+  /* лавка */
+  $('shopBtn').addEventListener('click', function () {
+    $('shopTray').hidden = !$('shopTray').hidden;
+    if (!$('shopTray').hidden) $('foodTray').hidden = true;
+    render();
+  });
+  document.querySelectorAll('.acc-btn').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var id = btn.getAttribute('data-acc');
+      var acc = ACCESSORIES.filter(function (a) { return a.id === id; })[0];
+      if (state.owned.indexOf(id) >= 0) {
+        state.accessory = (state.accessory === id) ? null : id;
+        sfx.pop();
+      } else if (loadStars() >= acc.cost) {
+        setStars(loadStars() - acc.cost);
+        state.owned.push(id);
+        state.accessory = id;
+        sfx.star(8);
+        say('Новая обновка! Как красиво!', 3200);
+        jump();
+      } else {
+        say('Не хватает звёздочек. Поиграйте в «СЛОВИ ЗВЕЗДУ»!', 3200);
+        sfx.nom();
+      }
+      render();
+    });
+  });
+  $('accOff').addEventListener('click', function () { state.accessory = null; render(); });
+
+  /* имя */
+  function startRename() {
+    var btn = $('nameBtn');
+    if (!btn || btn.tagName !== 'BUTTON') return;
+    var inp = document.createElement('input');
+    inp.className = 'name-input'; inp.value = state.name; inp.maxLength = 14;
+    inp.setAttribute('aria-label', 'Новое имя ПУФа');
+    btn.replaceWith(inp);
+    inp.focus(); inp.select();
+    var finished = false;
+    function done() {
+      if (finished) return; finished = true;
+      var v = inp.value.trim().slice(0, 14);
+      if (v) state.name = v;
+      inp.replaceWith(btn);
+      btn.addEventListener('click', startRename);
+      render();
+      say('Теперь меня зовут ' + state.name + '! Мур!', 2800);
+      save();
+    }
+    inp.addEventListener('keydown', function (e) { if (e.key === 'Enter') done(); if (e.key === 'Escape') { inp.value = state.name; done(); } });
+    inp.addEventListener('blur', done);
+  }
+  $('nameBtn').addEventListener('click', startRename);
+
+  /* звук */
+  $('soundBtn').addEventListener('click', function () {
+    state.sound = !state.sound;
+    if (state.sound) sfx.pop();
+    render();
+  });
+
+  /* сброс */
+  $('resetBtn').addEventListener('click', function () {
+    if (!confirm('Начать жизнь ПУФа заново? Звёздочки и рекорды «СЛОВИ ЗВЕЗДУ» сохранятся.')) return;
+    var stars = loadStars();
+    state = defaultState();
+    setStars(stars);
+    renderWeather(); setTimeOfDay(); render(); idlePhrase();
+    say('Мур… Я снова капелька. Здравствуйте!', 3000);
+  });
+
+  /* модалка */
+  function showModal(title, text) {
+    $('modalTitle').textContent = title;
+    $('modalText').textContent = text;
+    $('modal').hidden = false;
+    $('modalBtn').focus();
+  }
+  $('modalBtn').addEventListener('click', function () { $('modal').hidden = true; });
+  $('modal').addEventListener('click', function (e) { if (e.target === $('modal')) $('modal').hidden = true; });
+
+  /* шаринг: карточка 1080×1080 */
+  $('shareBtn').addEventListener('click', function () {
+    tele('share_click', { via: 'card' });
+    try {
+      var c = document.createElement('canvas'); c.width = 1080; c.height = 1080;
+      var x = c.getContext('2d');
+      var g = x.createLinearGradient(0, 0, 0, 1080);
+      g.addColorStop(0, '#FFE9C9'); g.addColorStop(0.55, '#BDEBFF'); g.addColorStop(1, '#8FE3C0');
+      x.fillStyle = g; x.fillRect(0, 0, 1080, 1080);
+      x.fillStyle = '#232946'; x.font = '900 54px Nunito, sans-serif'; x.textAlign = 'center';
+      x.fillText('★ ★ ★', 540, 110);
+      /* тело ПУФа */
+      x.beginPath(); x.ellipse(540, 520, 300, 270, 0, 0, Math.PI * 2);
+      x.fillStyle = '#2EC4B6'; x.fill(); x.lineWidth = 16; x.strokeStyle = '#232946'; x.stroke();
+      x.beginPath(); x.ellipse(430, 420, 90, 52, -0.3, 0, Math.PI * 2); x.fillStyle = '#7FE7DC'; x.fill();
+      x.fillStyle = '#232946';
+      x.beginPath(); x.ellipse(440, 500, 36, 50, 0, 0, Math.PI * 2); x.fill();
+      x.beginPath(); x.ellipse(640, 500, 36, 50, 0, 0, Math.PI * 2); x.fill();
+      x.fillStyle = '#fff';
+      x.beginPath(); x.arc(452, 482, 12, 0, Math.PI * 2); x.fill();
+      x.beginPath(); x.arc(652, 482, 12, 0, Math.PI * 2); x.fill();
+      x.strokeStyle = '#232946'; x.lineWidth = 16; x.lineCap = 'round';
+      x.beginPath(); x.arc(540, 580, 80, 0.15 * Math.PI, 0.85 * Math.PI); x.stroke();
+      x.fillStyle = '#FF8FAB';
+      x.beginPath(); x.ellipse(360, 580, 52, 30, 0, 0, Math.PI * 2); x.fill();
+      x.beginPath(); x.ellipse(720, 580, 52, 30, 0, 0, Math.PI * 2); x.fill();
+      if (state.accessory === 'wreath') { x.font = '90px serif'; x.fillText('🌼🌼🌼', 540, 300); }
+      if (state.accessory === 'cap') { x.font = '110px serif'; x.fillText('🧢', 540, 300); }
+      if (state.accessory === 'glasses') { x.font = '80px serif'; x.fillText('👓', 540, 500); }
+      if (state.accessory === 'scarf') { x.font = '90px serif'; x.fillText('🧣', 540, 800); }
+      x.fillStyle = '#232946';
+      x.font = '700 84px Fredoka, sans-serif';
+      x.fillText(state.name, 540, 880);
+      x.font = '800 44px Nunito, sans-serif';
+      x.fillText(stageForLevel(state.level) + ' · уровень ' + state.level + ' · серия ' + state.streak + ' дн.', 540, 940);
+      x.font = '700 36px Nunito, sans-serif'; x.fillStyle = '#232946AA';
+      x.fillText('Мой любимый питомец · ПУФ', 540, 1010);
+      c.toBlob(function (blob) {
+        if (!blob) return;
+        var file = null;
+        try { file = new File([blob], 'puff-friend.png', { type: 'image/png' }); } catch (e) {}
+        if (file && navigator.canShare && navigator.canShare({ files: [file] })) {
+          navigator.share({ files: [file], title: 'Мой ПУФ', text: 'Мой ПУФ — ' + stageForLevel(state.level) + ', уровень ' + state.level + ', серия ' + state.streak + ' дн. Заведите своего!' })
+            .then(function () { tele('share_done', { via: 'native' }); })
+            .catch(function () { download(blob); });
+        } else download(blob);
+      }, 'image/png');
+      function download(blob) {
+        tele('share_done', { via: 'download' });
+        var a = document.createElement('a');
+        a.href = URL.createObjectURL(blob); a.download = 'puff-friend.png';
+        document.body.appendChild(a); a.click(); a.remove();
+        setTimeout(function () { URL.revokeObjectURL(a.href); }, 4000);
+      }
+      say('Карточка готова! Отправьте друзьям — пусть заводят своих пуфов.', 3600);
+    } catch (e) { say('Не удалось сделать карточку в этом браузере.', 3000); }
+  });
+
+  /* копирование результата текстом — для чатов без картинок */
+  $('copyBtn').addEventListener('click', function () {
+    var text = '🐾 ' + state.name + ' · ' + stageForLevel(state.level) + ' · ур. ' + state.level + '\n' +
+      'серия ' + state.streak + ' дн. · звёздочек ★ ' + loadStars() + ' · кормлений ' + ((state.stats || {}).feeds || 0) + '\n' +
+      'Заведите своего питомца. Сможешь лучше?';
+    function done() { tele('copy_done'); showToast('📋 Результат скопирован — вставьте в чат!'); say('Скопировал! Отправьте друзьям.', 2800); }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(done, function () { showToast('Не удалось скопировать 😢'); });
+    } else {
+      var ta = document.createElement('textarea');
+      ta.value = text; document.body.appendChild(ta); ta.select();
+      try { document.execCommand('copy'); done(); } catch (e) { showToast('Не удалось скопировать 😢'); }
+      ta.remove();
+    }
+  });
+
+  /* горячие клавиши: 1 — еда, 2 — играть, 3 — мыть, 4 — спать */
+  document.addEventListener('keydown', function (e) {
+    var tag = (document.activeElement && document.activeElement.tagName) || '';
+    if (tag === 'INPUT' || tag === 'TEXTAREA') return;
+    if (e.key === '1') $('feedBtn').click();
+    else if (e.key === '2') $('playBtn').click();
+    else if (e.key === '3') $('washBtn').click();
+    else if (e.key === '4') $('sleepBtn').click();
+  });
+
+  /* дыхание пружинки + тики */
+  var reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (!reduced) {
+    var t0 = Date.now();
+    (function breathe() {
+      var t = (Date.now() - t0) / 1000;
+      var sx = 1 + Math.sin(t * 2.1) * 0.028, sy = 1 - Math.sin(t * 2.1) * 0.032;
+      $('petSquash').style.transform = 'scale(' + sx + ',' + sy + ')';
+      requestAnimationFrame(breathe);
+    })();
+  }
+  setInterval(function () {
+    if (!document.hidden) {
+      applyDecay(state, 1, weather.id);
+      if (state.sleeping && state.energy >= 99) { state.sleeping = false; say('Выспался! Доброе утро!', 3000); }
+      render();
+    }
+  }, 1000);
+  setInterval(function () { if (!state.sleeping && !$('catchLayer').hidden === false) idlePhrase(); }, 14000);
+  setInterval(setTimeOfDay, 60000);
+  /* сердечки сами по себе, когда ПУФ счастлив */
+  setInterval(function () {
+    if (!document.hidden && !state.sleeping && state.happy > 55 && !$('catchLayer').hidden === false) {
+      fx('💛', 32 + Math.random() * 36, 30 + Math.random() * 18);
+    }
+  }, 7000);
+  /* разблокировка звука по первому касанию */
+  document.addEventListener('pointerdown', function () {
+    try {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+    } catch (e) {}
+  }, { once: true });
+
+  markVisit();
+  tele('visit');
+  setStars(loadStars());
+  setTimeOfDay();
+  renderWeather();
+  render();
+  idlePhrase();
+})();
