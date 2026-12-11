@@ -809,14 +809,18 @@ if (typeof window !== 'undefined') {
       'серия ' + state.streak + ' дн. · звёздочек ★ ' + loadStars() + ' · кормлений ' + ((state.stats || {}).feeds || 0) + '\n' +
       'Заведите своего питомца. Сможешь лучше?';
     function done() { tele('copy_done'); showToast('📋 Результат скопирован — вставьте в чат!'); say('Скопировал! Отправьте друзьям.', 2800); }
-    if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(text).then(done, function () { showToast('Не удалось скопировать 😢'); });
-    } else {
+    function fallback() {
       var ta = document.createElement('textarea');
-      ta.value = text; document.body.appendChild(ta); ta.select();
-      try { document.execCommand('copy'); done(); } catch (e) { showToast('Не удалось скопировать 😢'); }
+      ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+      document.body.appendChild(ta); ta.select();
+      var ok = false;
+      try { ok = document.execCommand('copy'); } catch (e) {}
       ta.remove();
+      if (ok) done(); else showToast('Не удалось скопировать 😢');
     }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(done, fallback); /* отказ API → запасной путь, а не тупик */
+    } else fallback();
   });
 
   /* горячие клавиши: 1 — еда, 2 — играть, 3 — мыть, 4 — спать */

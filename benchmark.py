@@ -184,6 +184,13 @@ async def main():
                  "- Античит для сетевых рекордов — только с сервером.\n")
     if failed:
         lines.append("## Проваленные критерии чек-листа\n" + "\n".join(f"- {f}" for f in failed) + "\n")
+    cohort_path = os.path.join(HERE, "COHORT.md")
+    if os.path.exists(cohort_path):
+        lines.append("\n## Публичный деплой и плейтест\n")
+        lines.append("Деплой: https://dapplapp.github.io/mini-arcades-2026/ (GitHub Pages, проверка маршрутов — в PLAYTEST.md).\n")
+        lines.append(open(cohort_path, encoding="utf-8").read())
+        lines.append("COHORT.md выше — синтетические профили (проверка пайплайна телеметрии), не живые игроки: "
+                     "реальные D1/D7/share/retry появятся после живых возвратов и возврата экспортов JSON (см. PLAYTEST.md).\n")
     out = os.path.join(HERE, "BENCHMARK.md")
     open(out, "w", encoding="utf-8").write("\n".join(lines))
     print(f"\nSCORE {passed}/{len(rows)} -> {out}")

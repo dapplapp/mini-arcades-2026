@@ -572,14 +572,18 @@ if (typeof window !== 'undefined') {
     var text = 'СЛОВИ ЗВЕЗДУ ' + starsRow + ' ' + score + '\n' +
       rankForScore(score) + ' · звёзд: ' + caught + ' · серия: ' + bestCombo + (dailyMode ? ' · забег дня' : '') + '\nПобьёте?';
     function done() { tele('copy_done', { score: score }); showToast('📋 Результат скопирован — вставьте в чат!'); }
-    if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(text).then(done, function () { showToast('Не удалось скопировать 😢'); });
-    } else {
+    function fallback() {
       var ta = document.createElement('textarea');
-      ta.value = text; document.body.appendChild(ta); ta.select();
-      try { document.execCommand('copy'); done(); } catch (e) { showToast('Не удалось скопировать 😢'); }
+      ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+      document.body.appendChild(ta); ta.select();
+      var ok = false;
+      try { ok = document.execCommand('copy'); } catch (e) {}
       ta.remove();
+      if (ok) done(); else showToast('Не удалось скопировать 😢');
     }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(done, fallback); /* отказ API → запасной путь, а не тупик */
+    } else fallback();
   });
 
   function doShare() {
