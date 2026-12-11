@@ -121,6 +121,17 @@ main{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(300px,.85fr);gap
 .bar.low i{background:#FF3B30!important;animation:lowPulse 1s ease-in-out infinite}
 @keyframes lowPulse{0%,100%{filter:brightness(1)}50%{filter:brightness(1.35)}}
 .pet-svg.mood-sleepy .eyes{opacity:0}
+.pet-svg .angry-brows{display:none}
+.pet-svg.square .mouth{display:none!important}
+.pet-svg.square .mouth-angry{display:block!important}
+.pet-svg.square .angry-brows{display:block}
+.pet-svg.square .eyes{opacity:1}
+#squareBody[hidden]{display:none!important}
+.chat-answers{position:absolute;z-index:8;top:118px;left:50%;transform:translateX(-50%);display:flex;gap:8px;flex-wrap:wrap;justify-content:center;max-width:92%;padding:0 10px}
+.chat-answers[hidden]{display:none}
+.chat-chip{background:#fff;border:3px solid var(--ink);border-radius:999px;padding:8px 14px;font-weight:900;font-size:14px;box-shadow:3px 3px 0 var(--ink)}
+.chat-chip:active{transform:translate(2px,2px);box-shadow:1px 1px 0 var(--ink)}
+.chat-input{border:3px solid var(--ink);border-radius:999px;padding:8px 14px;font-weight:800;font-family:inherit;font-size:14px;width:150px}
 .pet-svg.turbo{animation:turboSpin 2.6s linear}
 @keyframes turboSpin{0%{filter:hue-rotate(0deg) saturate(1)}100%{filter:hue-rotate(720deg) saturate(1.6)}}
 #mudSpots[hidden],#sleepEyes[hidden]{display:none!important}

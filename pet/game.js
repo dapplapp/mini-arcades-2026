@@ -15,13 +15,46 @@ var WEATHERS = [
   { id: 'veter',     name: 'Ветер',       emoji: '💨', fx: 'leaves', line: 'Ветер гоняет листики. ПУФ гоняется за ними.' },
   { id: 'ottepel',   name: 'Оттепель',    emoji: '💧', fx: 'rain',  line: 'Капель с крыши! Это лучшая музыка для ПУФа.' }
 ];
+var FOOD_NAMES = { semechki: 'семечки', tvorog: 'творожок', moloko: 'молоко', kolbasa: 'колбаску', goldenberry: 'золотую ягоду' };
 var FOODS = {
-  semechki: { emoji: '🌻', hunger: 20, happy: 8,  energy: 0,  clean: 0,  phrase: 'Семечки! Щёлкай — не торопись.' },
-  tvorog:   { emoji: '🥣', hunger: 30, happy: 3,  energy: 4,  clean: 0,  phrase: 'Творожок! Нежный и сладкий.' },
-  moloko:   { emoji: '🥛', hunger: 15, happy: 2,  energy: 8,  clean: 2,  phrase: 'Молоко из кружки. Тепло и уютно.' },
-  kolbasa:  { emoji: '🍖', hunger: 45, happy: 5,  energy: 2,  clean: -4, phrase: 'Колбаска! Очень сытно. Пальцы теперь жирные.' },
-  goldenberry: { emoji: '✨', hunger: 35, happy: 25, energy: 15, clean: 5, phrase: 'ЗОЛОТАЯ ЯГОДА! Блестит и пахнет праздником!' }
+  semechki: { emoji: '🌻', hunger: 20, happy: 8,  energy: 0,  clean: 0,  phrase: 'Семечки! Щёлкай — не торопись.',
+    phrases: ['Семечки! Щёлкай — не торопись.', 'Щёлк-щёлк! Лучший звук на свете.', 'Ещё семечек? Ты читаешь мои мысли!'] },
+  tvorog:   { emoji: '🥣', hunger: 30, happy: 3,  energy: 4,  clean: 0,  phrase: 'Творожок! Нежный и сладкий.',
+    phrases: ['Творожок! Нежный и сладкий.', 'Ммм, как облачко на язычке.', 'Творог — это почти мороженое, только честно-честно.'] },
+  moloko:   { emoji: '🥛', hunger: 15, happy: 2,  energy: 8,  clean: 2,  phrase: 'Молоко из кружки. Тепло и уютно.',
+    phrases: ['Молоко из кружки. Тепло и уютно.', 'Глоток — и усы блестят!', 'Тёплое молоко лечит всё. Почти всё.'] },
+  kolbasa:  { emoji: '🍖', hunger: 45, happy: 5,  energy: 2,  clean: -4, phrase: 'Колбаска! Очень сытно. Пальцы теперь жирные.',
+    phrases: ['Колбаска! Очень сытно. Пальцы теперь жирные.', 'Ого, пир! Живём красиво.', 'Колбаса — это серьёзный обед.'] },
+  goldenberry: { emoji: '✨', hunger: 35, happy: 25, energy: 15, clean: 5, phrase: 'ЗОЛОТАЯ ЯГОДА! Блестит и пахнет праздником!',
+    phrases: ['ЗОЛОТАЯ ЯГОДА! Блестит и пахнет праздником!', 'Оно светится?! Я съел свет!'] }
 };
+var GREETINGS = {
+  morning: ['Доброе утро! Солнце уже встало, а я ещё нет…', 'Утро! Пахнет свежестью и надеждой.', 'Кто рано встаёт — тому семечки!'],
+  day: ['Привет! День сегодня отличный, правда?', 'Я ждал тебя весь день. Ну, почти весь.', 'Солнечный привет!'],
+  evening: ['Вечерний мур! День был длинный?', 'Закат такой красивый… Смотри!', 'Хороший вечер для болтовни.'],
+  night: ['Тшш… я почти спал. Но тебе — рад!', 'Ночные звёзды сегодня как кристаллы.', 'Ночь — время тихих разговоров.']
+};
+var FACTS = [
+  'Знаешь, звёзды — это солнца, которые просто далеко.',
+  'Сад ночью пахнет сильнее, чем днём. Честно.',
+  'Облака умеют путешествовать быстрее меня. Завидую.',
+  'Дождевые капли — это небо, которое плачет от счастья.',
+  'Если долго смотреть на луну, она как будто подмигивает.',
+  'Улитки носят дом с собой. Умные улитки.',
+  'Цветы ночью спят, но я их сторожу.',
+  'Ветер умеет свистеть все мелодии мира сразу.'
+];
+var WASH_PHRASES = ['Пузыри! Я как новенький!', 'Щекотно! Ещё пузырей!', 'Скрип-скрип! Чистота — это сила.', 'Я теперь пахну как праздник.'];
+var SLEEP_PHRASES = ['Спокойной ночи… Мур.', 'Считаю звёзды: раз… два… три…', 'Не буди меня, ладно? Я сторожу сны.'];
+var WAKE_PHRASES = ['Выспался! Доброе утро!', 'Кто тут? А, это ты! Ура!', 'Сны были про семечки. Хорошие сны.'];
+var PET_PHRASES = ['Ещё! Ещё!', 'Мур-мур!', 'Пружинка работает!', 'Мур-пуф!', 'Ты лучший гладильщик!', 'Ушки довольны!', 'Ещё пять секунд… ладно, ещё сто!', 'Кручусь от счастья!'];
+var QUESTIONS = [
+  { id: 'name', q: 'А тебя как зовут? Напиши своё имя:', type: 'name' },
+  { id: 'food', q: 'Какая твоя любимая еда?', options: ['Печенье 🍪', 'Суп 🍲', 'Мороженое 🍦', 'Ничего сладкого'], reactions: ['Печенье! Мы с тобой одна команда.', 'Суп — мудрый выбор. Я уважаю супы.', 'Мороженое! Запиши меня в клуб.', 'Крепыш! Мне тоже не всегда сладкое хочется… ладно, хочется.'] },
+  { id: 'mood', q: 'Как твой день сегодня?', options: ['Отличный! ☀️', 'Нормально 🙂', 'Так себе 🌧️'], reactions: ['Ура! Хороший день заразен.', 'Нормально — это тоже победа.', 'Обниму? Я умею обнимать пружинно.'] },
+  { id: 'play', q: 'Во что поиграем?', options: ['Звёздный дождь ★', 'Просто болтать 💬', 'Прятки 🙈'], reactions: ['Звёзды уже падают — жми «Играть»!', 'Болтать — моё любимое. Слушаю!', 'Прятки! Я спрятался… нашёл себя.'] },
+  { id: 'color', q: 'Мой любимый цвет — бирюзовый! А твой?', options: ['Розовый 🌸', 'Синий 💙', 'Зелёный 💚', 'Жёлтый 💛'], reactions: ['Розовый — очень по-праздничному!', 'Синий как море. Красиво.', 'Зелёный как мой сад!', 'Жёлтый как звёзды. Почти как золото!'] }
+];
 var ACCESSORIES = [
   { id: 'cap',     cost: 10 },
   { id: 'glasses', cost: 25 },
@@ -45,7 +78,14 @@ var JOKES = [
 var PHRASES_IDLE = [
   'Мур…', 'Поиграй со мной?', 'Пахнет семечками!',
   'Смотри, какие звёзды сегодня!', 'У меня сегодня отличное настроение!',
-  'Ура!', 'Я — ПУФ, и я пружинный!', 'В саду так тепло и уютно, правда?'
+  'Ура!', 'Я — ПУФ, и я пружинный!', 'В саду так тепло и уютно, правда?',
+  'Иногда я думаю: а вдруг облака — это большие пуфы?', 'Мой любимый звук — когда ты приходишь.',
+  'Сегодня я особенно круглый. Заметил?', 'Если бы у меня были крылья, я бы улетел за звёздами и вернулся к ужину.',
+  'Ты знаешь, что я умею подпрыгивать выше дома? Шучу. Пока умею.',
+  'Расскажи мне что-нибудь. Я хороший слушатель.', 'Тишина в саду — моя любимая музыка.',
+  'Я сегодня видел бабочку. Она видела меня. Мы поняли друг друга без слов.',
+  'Хочу обнимашек. Буквально. Пружинных.', 'А давай придумаем песню? …Мур.',
+  'Мой девиз: поел, поиграл, поспал, повторил.', 'Ты лучший человек в моём саду.'
 ];
 
 /* ---------- чистые функции (тестируются отдельно) ---------- */
@@ -93,6 +133,19 @@ function addXp(state, amount) {
   }
   return leveled;
 }
+/* Выбор индекса без повтора предыдущего (shuffle-bag по минимуму): разговор не «заедает». */
+function nextIndex(count, prev, rand) {
+  if (count <= 1) return 0;
+  var idx = Math.floor((rand || 0) * (count - 1));
+  if (idx >= prev) idx += 1;
+  return idx;
+}
+function greetingForHour(h) {
+  if (h >= 22 || h < 5) return 'night';
+  if (h < 12) return 'morning';
+  if (h < 17) return 'day';
+  return 'evening';
+}
 function moodFor(state) {
   if (state.sleeping || state.energy < 25) return 'sleepy';
   if (state.hunger < 30) return 'hungry';
@@ -114,7 +167,8 @@ function streakAfterGap(prevKey, todayKey, current) {
 if (typeof window !== 'undefined') {
   window.__puffLogic = { clamp100: clamp100, stageForLevel: stageForLevel, xpNeedForLevel: xpNeedForLevel,
     weatherForDate: weatherForDate, questForDate: questForDate, decayFor: decayFor, applyDecay: applyDecay,
-    addXp: addXp, moodFor: moodFor, dateKey: dateKey, daysBetween: daysBetween, streakAfterGap: streakAfterGap };
+    addXp: addXp, moodFor: moodFor, dateKey: dateKey, daysBetween: daysBetween, streakAfterGap: streakAfterGap,
+    nextIndex: nextIndex, greetingForHour: greetingForHour };
 }
 
 /* ---------- браузерный слой ---------- */
@@ -134,6 +188,7 @@ if (typeof window !== 'undefined') {
       quest: { id: q.id, text: q.text, goal: q.goal, progress: 0, done: false },
       petsToday: 0, sound: true,
       born: Date.now(), lastFood: null, sameFood: 0,
+      memory: { favFood: null, foodCounts: {}, yourName: '', answers: {}, interactions: 0, lastTopic: -1, lastGreetingDay: '' },
       stats: { pets: 0, feeds: 0, washes: 0, plays: 0, sleeps: 0, starsCaught: 0 }
     };
   }
@@ -145,6 +200,7 @@ if (typeof window !== 'undefined') {
       var base = defaultState();
       for (var k in base) if (!(k in s)) s[k] = base[k];
       s.stats = Object.assign({}, base.stats, s.stats || {});
+      s.memory = Object.assign({}, base.memory, s.memory || {});
       return s;
     } catch (e) { return defaultState(); }
   }
@@ -212,7 +268,11 @@ if (typeof window !== 'undefined') {
     { id: 'stars50', label: 'Коллекционер: 50 звёздочек' },
     { id: 'sleep5',  label: 'Спокойной ночи: 5 снов' },
     { id: 'turbo',   label: 'Турбо-пуф: секретная скорость' },
-    { id: 'berry',   label: 'Золотая ягода: попробовать' }
+    { id: 'berry',   label: 'Золотая ягода: попробовать' },
+    { id: 'holdsecret', label: 'Долгое объятие: удержать 1.2 сек' },
+    { id: 'square',  label: 'Квадратный и злой: редкий секрет' },
+    { id: 'ritual',  label: 'Ритуал пуфа: кормёжка, мытьё, глажки' },
+    { id: 'discopet', label: 'Диско-пуф: клавишная последовательность' }
   ];
   function unlock(id) {
     var sh = readShared();
@@ -308,16 +368,95 @@ if (typeof window !== 'undefined') {
     if (phraseTimer) clearTimeout(phraseTimer);
     if (holdMs) phraseTimer = setTimeout(idlePhrase, holdMs);
   }
+  var topicIdx = { idle: -1, joke: -1, fact: -1, greet: -1, wash: -1, sleep: -1, wake: -1, pet: -1, food: {} };
+  function pickFrom(pool, key) {
+    var prev = topicIdx[key] !== undefined ? topicIdx[key] : -1;
+    var idx = nextIndex(pool.length, prev, Math.random());
+    topicIdx[key] = idx;
+    return pool[idx];
+  }
   function idlePhrase() {
     var p;
+    var mem = state.memory;
     if (state.sleeping) p = 'Мур… (спит)';
     else if (state.hunger < 25) p = 'Хочу вкусненькое…';
     else if (state.energy < 25) p = 'Глаза закрываются…';
     else if (state.clean < 25) p = 'Я грязный! Пора купаться.';
-    else if (Math.random() < 0.22) p = JOKES[Math.floor(Math.random() * JOKES.length)];
-    else p = PHRASES_IDLE[Math.floor(Math.random() * PHRASES_IDLE.length)];
+    else if (mem.lastGreetingDay !== dateKey()) {
+      mem.lastGreetingDay = dateKey();
+      var pool = GREETINGS[greetingForHour(new Date().getHours())];
+      p = pickFrom(pool, 'greet');
+      if (mem.yourName && Math.random() < 0.6) p = mem.yourName + ', ' + p.charAt(0).toLowerCase() + p.slice(1);
+    }
+    else if (mem.yourName && Math.random() < 0.12) p = mem.yourName + ', ты пришёл! Мур-мур!';
+    else if (mem.favFood && Math.random() < 0.20) p = 'Обожаю ' + (FOOD_NAMES[mem.favFood] || 'вкусненькое') + '. А ты помнишь, что я это помню?';
+    else if (Math.random() < 0.38) p = pickFrom(FACTS, 'fact');
+    else if (Math.random() < 0.55) p = pickFrom(JOKES, 'joke');
+    else p = pickFrom(PHRASES_IDLE, 'idle');
     say(p);
   }
+
+  /* --- диалог с ПУФом: он спрашивает, игрок отвечает, ПУФ запоминает --- */
+  var chatActive = false;
+  function hideAnswers() {
+    var c = $('chatAnswers');
+    if (c) { c.hidden = true; c.innerHTML = ''; }
+    chatActive = false;
+  }
+  function showQuestion(q) {
+    if (state.sleeping || chatActive) return;
+    chatActive = true;
+    say(q.q);
+    var box = $('chatAnswers');
+    if (!box) return;
+    box.innerHTML = ''; box.hidden = false;
+    if (q.type === 'name') {
+      var inp = document.createElement('input');
+      inp.className = 'chat-input'; inp.maxLength = 14; inp.placeholder = 'Твоё имя…';
+      inp.setAttribute('aria-label', 'Ваше имя для ПУФа');
+      var ok = document.createElement('button');
+      ok.className = 'chat-chip'; ok.textContent = 'Это я! 👋';
+      function submit() {
+        var v = inp.value.trim();
+        if (!v) return;
+        state.memory.yourName = v.slice(0, 14);
+        state.memory.answers.name = v;
+        state.memory.interactions += 1;
+        hideAnswers();
+        say('Привет, ' + v + '! Запомнил навсегда. Мур!', 4200);
+        fx('💛'); sfx.pop(); tele('chat_answer', { q: 'name' });
+        render();
+      }
+      ok.addEventListener('click', submit);
+      inp.addEventListener('keydown', function (e) { if (e.key === 'Enter') submit(); });
+      box.appendChild(inp); box.appendChild(ok);
+      setTimeout(function () { try { inp.focus(); } catch (e) {} }, 60);
+    } else {
+      q.options.forEach(function (opt, i) {
+        var b = document.createElement('button');
+        b.className = 'chat-chip'; b.textContent = opt;
+        b.addEventListener('click', function () {
+          state.memory.answers[q.id] = opt;
+          state.memory.interactions += 1;
+          hideAnswers();
+          say(q.reactions[i] || ('Понял тебя: ' + opt), 4200);
+          fx('💬'); sfx.pop(); tele('chat_answer', { q: q.id });
+          gainXp(2);
+          render();
+        });
+        box.appendChild(b);
+      });
+    }
+  }
+  function maybeAsk() {
+    if (state.sleeping || chatActive) return;
+    var layer = $('catchLayer');
+    if (layer && !layer.hidden) return; /* мини-игра сейчас идёт */
+    var pool = QUESTIONS.filter(function (q) { return q.id !== 'name' || !state.memory.yourName; });
+    if (!pool.length) return;
+    showQuestion(pool[Math.floor(Math.random() * pool.length)]);
+  }
+  setTimeout(maybeAsk, 6000);
   function render() {
     var vals = { hunger: state.hunger, happy: state.happy, energy: state.energy, clean: state.clean };
     for (var key in vals) {
@@ -336,7 +475,8 @@ if (typeof window !== 'undefined') {
     $('petName').textContent = state.name;
     $('streakNum').textContent = state.streak;
     var hadTurbo = petSvg.classList.contains('turbo');
-    petSvg.setAttribute('class', 'pet-svg mood-' + moodFor(state) + (hadTurbo ? ' turbo' : ''));
+    var hadSquare = petSvg.classList.contains('square');
+    petSvg.setAttribute('class', 'pet-svg mood-' + moodFor(state) + (hadTurbo ? ' turbo' : '') + (hadSquare ? ' square' : ''));
     var mud = $('mudSpots'); if (mud) mud.hidden = state.clean >= 30;
     var lids = $('sleepEyes'); if (lids) lids.hidden = moodFor(state) !== 'sleepy';
     var diary = $('diaryLine');
@@ -465,21 +605,86 @@ if (typeof window !== 'undefined') {
   var petting = 0;
   var clickTimes = [];
   var justDragged = false;
+
+  /* --- скрытые механики --- */
+  var ritualStage = 0, ritualT = 0, ritualPets = 0;
+  function ritualTouch(kind) {
+    var now = Date.now();
+    if (kind === 'feed') { ritualStage = 1; ritualT = now; ritualPets = 0; }
+    else if (kind === 'wash' && ritualStage === 1) {
+      if (now - ritualT < 25000) { ritualStage = 2; ritualT = now; ritualPets = 0; } else ritualStage = 0;
+    } else if (kind === 'pet' && ritualStage === 2) {
+      if (now - ritualT < 20000) {
+        ritualPets += 1;
+        if (ritualPets >= 5) {
+          ritualStage = 0; ritualPets = 0;
+          setStars(loadStars() + 5);
+          unlock('ritual');
+          tele('ritual');
+          say('РИТУАЛ ПУФА! Кормил, мыл, гладил — ты настоящий друг! +5 ★', 4500);
+          sfx.levelup();
+          gainXp(8);
+          for (var ri = 0; ri < 6; ri++) setTimeout(function () { fx('⭐', 30 + Math.random() * 40, 35 + Math.random() * 20); }, ri * 120);
+        }
+      } else ritualStage = 0;
+    }
+  }
+  var squareOn = false;
+  function doSquare() {
+    if (squareOn || state.sleeping) return;
+    squareOn = true;
+    unlock('square');
+    tele('square_mode');
+    var svg = $('petSvg');
+    svg.classList.add('square');
+    var body = $('bodyEllipse'); if (body) body.style.display = 'none';
+    var sq = $('squareBody'); if (sq) sq.hidden = false;
+    state.happy = clamp100(state.happy - 8);
+    say(pickFrom(['КВАДРАТНЫЙ! И ЗЛОЙ!', 'НЕ ДЕРЖИ ТАК ДОЛГО!', 'УГЛОВАТЫЙ И ОБИЖЕННЫЙ!'], 'square'), 4200);
+    sfx.nom(); buzz(60);
+    render();
+    setTimeout(function () {
+      squareOn = false;
+      svg.classList.remove('square');
+      if (body) body.style.display = '';
+      if (sq) sq.hidden = true;
+      say('Фух… снова круглый. Прости за квадратность.', 3800);
+      render();
+    }, 5000);
+  }
+  function secretHold() {
+    if (state.sleeping) return;
+    unlock('holdsecret');
+    tele('hold_secret');
+    var el = $('petSquash');
+    if (el.animate) el.animate([
+      { transform: 'scale(1,1)' }, { transform: 'scale(1.3,1.3)' }, { transform: 'scale(1,1)' }
+    ], { duration: 700, easing: 'ease-out' });
+    fx('⭐', 42, 38); fx('⭐', 58, 34);
+    sfx.star(6);
+    say('Ты держишь меня… щекотно-щекотно! Ещё чуть-чуть — и я взорвусь… шутка. Надулся!', 3600);
+  }
   /* ПУФа можно перетаскивать по комнате — отпустите, и он пружинно вернётся */
   (function dragPet() {
     var btn = $('petBtn');
     var sx = 0, sy = 0, dragging = false, baseLeft = 0, baseBottom = 48;
+    var holdT1 = null, holdT2 = null;
+    function clearHolds() { clearTimeout(holdT1); clearTimeout(holdT2); holdT1 = holdT2 = null; }
     btn.addEventListener('pointerdown', function (e) {
       sx = e.clientX; sy = e.clientY; dragging = false;
       var r = btn.getBoundingClientRect();
       baseLeft = r.left + r.width / 2;
       baseBottom = stageEl.getBoundingClientRect().bottom - r.bottom;
       btn.setPointerCapture && e.pointerId !== undefined && btn.setPointerCapture(e.pointerId);
+      /* долгое удержание без движения: 1.2 сек — секрет, 3.2 сек — квадратный и злой (очень редко) */
+      clearHolds();
+      holdT1 = setTimeout(secretHold, 1200);
+      holdT2 = setTimeout(doSquare, 3200);
     });
     btn.addEventListener('pointermove', function (e) {
       if (e.buttons !== 1 && e.pointerType === 'mouse') return;
       var dx = e.clientX - sx, dy = e.clientY - sy;
-      if (!dragging && Math.hypot(dx, dy) > 7) dragging = true;
+      if (!dragging && Math.hypot(dx, dy) > 7) { dragging = true; clearHolds(); }
       if (dragging) {
         btn.style.transition = 'none';
         btn.style.left = (baseLeft + dx) + 'px';
@@ -487,6 +692,7 @@ if (typeof window !== 'undefined') {
       }
     });
     function release() {
+      clearHolds();
       if (!dragging) return;
       dragging = false; justDragged = true;
       btn.style.transition = 'left .45s cubic-bezier(.2,1.6,.4,1), bottom .45s cubic-bezier(.2,1.6,.4,1)';
@@ -522,8 +728,25 @@ if (typeof window !== 'undefined') {
     }
     questProgress('pet10', 1);
     if (petting % 5 === 0) { gainXp(2); fx('💛'); }
-    if (petting % 3 === 0) say(['Ещё! Ещё!', 'Мур-мур!', 'Пружинка работает!', 'Мур-пуф!'][Math.floor(Math.random() * 4)], 2200);
+    if (petting % 3 === 0) say(pickFrom(PET_PHRASES, 'pet'), 2200);
+    ritualTouch('pet');
     render();
+  });
+
+  /* секрет: 5 быстрых кликов по небу/саду — падающая звезда */
+  var skyClicks = [];
+  stageEl.addEventListener('pointerdown', function (e) {
+    if (e.target.closest && e.target.closest('button, input')) return;
+    var now = Date.now();
+    skyClicks = skyClicks.filter(function (t) { return now - t < 4000; });
+    skyClicks.push(now);
+    if (skyClicks.length >= 5) {
+      skyClicks = [];
+      fx('⭐', 15 + Math.random() * 70, 12 + Math.random() * 15);
+      sfx.star(7);
+      tele('sky_secret');
+      say('Видел падающую звезду? Я загадал желание: ещё гладить. И семечки.', 4200);
+    }
   });
 
   $('feedBtn').addEventListener('click', function () {
@@ -539,6 +762,11 @@ if (typeof window !== 'undefined') {
       if (state.lastFood === foodId) state.sameFood += 1; else { state.lastFood = foodId; state.sameFood = 1; }
       state.stats.feeds += 1;
       tele('feed', { food: foodId });
+      state.memory.foodCounts[foodId] = (state.memory.foodCounts[foodId] || 0) + 1;
+      var fav = null, favN = -1;
+      for (var fk in state.memory.foodCounts) if (state.memory.foodCounts[fk] > favN) { favN = state.memory.foodCounts[fk]; fav = fk; }
+      state.memory.favFood = fav;
+      ritualTouch('feed');
       var happyGain = state.sameFood >= 3 ? 0 : food.happy;
       state.hunger = clamp100(state.hunger + food.hunger);
       state.happy = clamp100(state.happy + happyGain);
@@ -558,7 +786,7 @@ if (typeof window !== 'undefined') {
         ], { duration: 750, easing: 'ease-in' }).onfinish = function () { fly.remove(); };
       } else setTimeout(function () { fly.remove(); }, 750);
       setTimeout(function () {
-        say(state.sameFood >= 3 ? 'Опять то же самое? Давай другое!' : food.phrase, 3400);
+        say(state.sameFood >= 3 ? 'Опять то же самое? Давай другое!' : pickFrom(food.phrases || [food.phrase], 'food:' + foodId), 3400);
         fx(food.emoji, 48, 52);
       }, 500);
       render();
@@ -570,6 +798,7 @@ if (typeof window !== 'undefined') {
     sfx.bubble(); setTimeout(sfx.squeak, 260); buzz(10);
     state.stats.washes += 1;
     tele('wash');
+    ritualTouch('wash');
     state.clean = clamp100(state.clean + 30);
     state.happy = clamp100(state.happy + 4);
     gainXp(5);
@@ -587,7 +816,7 @@ if (typeof window !== 'undefined') {
         }, n * 90);
       })(i);
     }
-    say('Пузыри! Я как новенький!', 3200);
+    say(pickFrom(WASH_PHRASES, 'wash'), 3200);
     jump(); render();
   });
 
@@ -596,12 +825,12 @@ if (typeof window !== 'undefined') {
     if (state.sleeping) {
       sfx.sleep();
       state.stats.sleeps += 1;
-      say('Спокойной ночи… Мур.', 3000);
+      say(pickFrom(SLEEP_PHRASES, 'sleep'), 3000);
       questProgress('sleep1', 1);
       $('foodTray').hidden = true;
     } else {
       sfx.pop();
-      say('Выспался! Доброе утро!', 3000);
+      say(pickFrom(WAKE_PHRASES, 'wake'), 3000);
       gainXp(4);
     }
     render();
@@ -828,10 +1057,24 @@ if (typeof window !== 'undefined') {
     } else fallback();
   });
 
-  /* горячие клавиши: 1 — еда, 2 — играть, 3 — мыть, 4 — спать */
+  /* горячие клавиши: 1 — еда, 2 — играть, 3 — мыть, 4 — спать; секрет: 1-2-3-4-1-2-3-4 подряд */
+  var keySeq = '';
   document.addEventListener('keydown', function (e) {
     var tag = (document.activeElement && document.activeElement.tagName) || '';
     if (tag === 'INPUT' || tag === 'TEXTAREA') return;
+    if (['1','2','3','4'].indexOf(e.key) >= 0) {
+      keySeq = (keySeq + e.key).slice(-8);
+      if (keySeq === '12341234') {
+        keySeq = '';
+        var svgD = $('petSvg');
+        svgD.classList.add('turbo');
+        unlock('discopet');
+        tele('disco_pet');
+        say('ДИСКО-ПУФ! Радуга пошла!', 4200);
+        sfx.levelup();
+        setTimeout(function () { svgD.classList.remove('turbo'); }, 6000);
+      }
+    }
     if (e.key === '1') $('feedBtn').click();
     else if (e.key === '2') $('playBtn').click();
     else if (e.key === '3') $('washBtn').click();
@@ -852,11 +1095,15 @@ if (typeof window !== 'undefined') {
   setInterval(function () {
     if (!document.hidden) {
       applyDecay(state, 1, weather.id);
-      if (state.sleeping && state.energy >= 99) { state.sleeping = false; say('Выспался! Доброе утро!', 3000); }
+      if (state.sleeping && state.energy >= 99) { state.sleeping = false; say(pickFrom(WAKE_PHRASES, 'wake'), 3000); }
       render();
     }
   }, 1000);
-  setInterval(function () { if (!state.sleeping && !$('catchLayer').hidden === false) idlePhrase(); }, 14000);
+  setInterval(function () {
+    if (!state.sleeping && !$('catchLayer').hidden === false && !chatActive) {
+      if (Math.random() < 0.35) maybeAsk(); else idlePhrase();
+    }
+  }, 14000);
   setInterval(setTimeOfDay, 60000);
   /* сердечки сами по себе, когда ПУФ счастлив */
   setInterval(function () {

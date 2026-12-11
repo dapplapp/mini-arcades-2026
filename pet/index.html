@@ -41,6 +41,7 @@
         <div class="garden" aria-hidden="true">🌿 🌼 🌿</div>
         <div id="weatherFx" class="weather-fx" aria-hidden="true"></div>
         <div id="bubble" class="bubble" role="status">Мур…</div>
+        <div id="chatAnswers" class="chat-answers" hidden></div>
 
         <button id="petBtn" class="pet-btn" aria-label="Погладить ПУФа">
           <span id="petSquash" class="pet-squash">
@@ -49,7 +50,8 @@
                 <path id="earL" d="M92 78 Q70 28 108 34 Q128 44 118 82 Z" fill="#2EC4B6" stroke="#232946" stroke-width="6"/>
                 <path id="earR" d="M208 78 Q230 28 192 34 Q172 44 182 82 Z" fill="#2EC4B6" stroke="#232946" stroke-width="6"/>
               </g>
-              <ellipse cx="150" cy="168" rx="104" ry="96" fill="#2EC4B6" stroke="#232946" stroke-width="7"/>
+              <rect id="squareBody" x="48" y="66" width="204" height="204" rx="6" fill="#2EC4B6" stroke="#232946" stroke-width="7" hidden/>
+              <ellipse id="bodyEllipse" cx="150" cy="168" rx="104" ry="96" fill="#2EC4B6" stroke="#232946" stroke-width="7"/>
               <ellipse cx="112" cy="118" rx="34" ry="20" fill="#7FE7DC" opacity=".7"/>
               <g class="cheeks"><ellipse cx="82" cy="188" rx="18" ry="11" fill="#FF8FAB"/><ellipse cx="218" cy="188" rx="18" ry="11" fill="#FF8FAB"/></g>
               <g class="eyes">
@@ -60,6 +62,10 @@
               <path class="mouth mouth-happy" d="M128 196 Q150 216 172 196" fill="none" stroke="#232946" stroke-width="7" stroke-linecap="round"/>
               <path class="mouth mouth-hungry" d="M134 206 Q150 194 166 206" fill="none" stroke="#232946" stroke-width="7" stroke-linecap="round"/>
               <path class="mouth mouth-sleepy" d="M138 204 Q150 210 162 204" fill="none" stroke="#232946" stroke-width="7" stroke-linecap="round"/>
+              <path class="mouth mouth-angry" d="M126 210 L142 200 L158 210 L174 200" fill="none" stroke="#232946" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+              <g class="angry-brows" stroke="#232946" stroke-width="7" stroke-linecap="round">
+                <path d="M98 128 L132 142"/><path d="M202 128 L168 142"/>
+              </g>
               <g id="mudSpots" hidden>
                 <ellipse cx="98" cy="226" rx="22" ry="12" fill="#8D6E63" opacity=".85"/>
                 <ellipse cx="196" cy="216" rx="17" ry="10" fill="#8D6E63" opacity=".8"/>

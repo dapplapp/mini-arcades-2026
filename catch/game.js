@@ -543,6 +543,11 @@ if (typeof window !== 'undefined') {
       ' · лучшая серия: ' + bestCombo + ' · точность: ' + accuracy + '% · точных: ' + exactCount +
       '. Рекорд: ' + Math.max(best, score) + '.';
     $('earnedLine').textContent = '★ ПУФу начислено +' + earned + ' звёздочек — загляните в магазин нарядов.';
+    if (clicks > 0 && accuracy === 100 && caught >= 20) {
+      addStars(5);
+      $('earnedLine').textContent += ' Идеальный забег без промахов! +5 ★ бонусом 🎯';
+      tele('perfect_run', { score: score });
+    }
     var sh = readShared();
     sh.catchStats = sh.catchStats || { runs: 0, gold: 0, totalScore: 0, bestCombo: 0 };
     sh.catchStats.runs += 1;
