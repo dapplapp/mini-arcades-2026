@@ -478,6 +478,11 @@ if (typeof window !== 'undefined') {
     var hadSquare = petSvg.classList.contains('square');
     petSvg.setAttribute('class', 'pet-svg mood-' + moodFor(state) + (hadTurbo ? ' turbo' : '') + (hadSquare ? ' square' : ''));
     var mud = $('mudSpots'); if (mud) mud.hidden = state.clean >= 30;
+    /* самосинхронизация тела: круглый питомец не может «пропасть» между формами */
+    if (!squareOn) {
+      var bEl = $('bodyEllipse'); if (bEl && bEl.style.display === 'none') bEl.style.display = '';
+      var sEl = $('squareBody'); if (sEl && !sEl.hidden) sEl.hidden = true;
+    }
     var lids = $('sleepEyes'); if (lids) lids.hidden = moodFor(state) !== 'sleepy';
     var diary = $('diaryLine');
     if (diary) {
@@ -706,6 +711,9 @@ if (typeof window !== 'undefined') {
     }
     btn.addEventListener('pointerup', release);
     btn.addEventListener('pointercancel', release);
+    /* страховка: отпускание вне кнопки / потеря фокуса не оставляют питомца висеть вдали */
+    window.addEventListener('pointerup', release);
+    window.addEventListener('blur', release);
   })();
   $('petBtn').addEventListener('click', function () {
     if (justDragged) return;
