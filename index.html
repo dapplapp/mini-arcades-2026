@@ -202,6 +202,16 @@
     deferredInstall.prompt();
     deferredInstall.userChoice.then(function(){ deferredInstall = null; installBtn.hidden = true; });
   });
+  /* реферальный код канала/пригласившего: ?ref=tg-alice — пробрасывается в обе игры и пишется в телеметрию */
+  try {
+    var refParam = (new URLSearchParams(location.search).get('ref') || localStorage.getItem('mini-ref') || '').slice(0, 24);
+    if (refParam) {
+      localStorage.setItem('mini-ref', refParam);
+      document.querySelectorAll('.card').forEach(function(a){
+        a.href = a.getAttribute('href') + '?ref=' + encodeURIComponent(refParam);
+      });
+    }
+  } catch(e){}
   if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js').catch(function(){});
   }

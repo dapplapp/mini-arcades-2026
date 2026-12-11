@@ -18,6 +18,7 @@ def parse_day(k):
 def analyze_player(t):
     visits = sorted(t.get("visits", []))
     evs = t.get("events", [])
+    ref = next((e.get("ref") for e in evs if e.get("ref")), None)
     def count(tname):
         return sum(1 for e in evs if e.get("type") == tname)
     d1 = d7 = False
@@ -29,6 +30,7 @@ def analyze_player(t):
     finishes = count("run_end") + count("pet_play_end")
     scores = [e.get("score", 0) for e in evs if e.get("type") == "run_end"]
     return {
+        "ref": ref,
         "days": len(visits), "d1": d1, "d7": d7,
         "runs": count("run_start"), "finishes": finishes,
         "retries": count("retry"), "shares": count("share_click"),
@@ -71,10 +73,17 @@ def main():
                  f"D1 вернулись: **{d1}/{n}** · D7: **{d7}/{n}** · забегов: {runs} · финишей: {finishes} · "
                  f"ретраи: **{retries_pct}%** · шаринг кликов/финиш: **{share_pct}%** · успешных шарингов: {tot('shares_done')} · "
                  f"копирований: {tot('copies')} · средний счёт финиша: {avg_score}.\n")
-    lines.append("| Экспорт | Дней | D1 | D7 | Забегов | Финишей | Ретраев | Шаров | Копий | Сред. счёт |")
-    lines.append("|---|---|---|---|---|---|---|---|---|---|")
+    refs = {}
+    for _, p in players:
+        refs[p.get("ref") or "(без кода)"] = refs.get(p.get("ref") or "(без кода)", 0) + 1
+    lines.append(f"\nРефералы (игроков по коду приглашения): " +
+                 ", ".join(f"{k}: {v}" for k, v in sorted(refs.items())) +
+                 ". K-proxy: при личных кодах = среднее число пришедших на один код с ≥1 игроком; "
+                 "настоящий K-factor требует знания числа отправленных приглашений.\n")
+    lines.append("| Экспорт | Ref | Дней | D1 | D7 | Забегов | Финишей | Ретраев | Шаров | Копий | Сред. счёт |")
+    lines.append("|---|---|---|---|---|---|---|---|---|---|---|")
     for name, p in players:
-        lines.append(f"| {name} | {p['days']} | {'да' if p['d1'] else 'нет'} | {'да' if p['d7'] else 'нет'} | "
+        lines.append(f"| {name} | {p.get('ref') or '—'} | {p['days']} | {'да' if p['d1'] else 'нет'} | {'да' if p['d7'] else 'нет'} | "
                      f"{p['runs']} | {p['finishes']} | {p['retries']} | {p['shares']} | {p['copies']} | {p['avg_score'] if p['avg_score'] is not None else '—'} |")
     text = "\n".join(lines) + "\n"
     print(text)

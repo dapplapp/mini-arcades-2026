@@ -244,13 +244,18 @@ if (typeof window !== 'undefined') {
 
   /* Локальная телеметрия плейтеста: события только в браузере игрока, экспорт — с хаба. */
   var TELE_KEY = 'mini-telemetry-v1';
+  var REF = '';
+  try {
+    REF = (new URLSearchParams(location.search).get('ref') || localStorage.getItem('mini-ref') || '').slice(0, 24);
+    if (REF) localStorage.setItem('mini-ref', REF);
+  } catch (e) {}
   function tele(type, data) {
     try {
       var t = JSON.parse(localStorage.getItem(TELE_KEY) || '{"events":[],"visits":[]}');
       var d = new Date();
       var day = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
       if (type === 'visit' && t.visits.indexOf(day) < 0) t.visits.push(day);
-      var ev = { t: Date.now(), day: day, type: type, game: 'pet' };
+      var ev = { t: Date.now(), day: day, type: type, game: 'pet', ref: REF || undefined };
       if (data) for (var k in data) ev[k] = data[k];
       t.events.push(ev);
       t.events = t.events.slice(-500);
