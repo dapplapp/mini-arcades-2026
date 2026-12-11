@@ -103,6 +103,18 @@ main{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(300px,.85fr);gap
 .text-btn{border:none;background:none;font-weight:900;text-decoration:underline;margin-top:10px}
 .text-btn.danger{color:#C0392B;grid-column:1/-1;justify-self:end}
 .small-note{font-weight:700;opacity:.65;line-height:1.5;font-size:14px;margin-bottom:0}
+.chat-box{margin-top:16px;border:3px solid var(--ink);border-radius:20px;background:#EEF7FF;padding:12px}
+.chat-log{display:grid;gap:6px;max-height:132px;overflow-y:auto;margin-bottom:10px}
+.chat-log:empty{display:none}
+.chat-line{font-weight:800;font-size:14px;line-height:1.4;border-radius:14px;padding:7px 11px;max-width:88%}
+.chat-line.me{background:#fff;border:2px solid var(--ink);justify-self:end}
+.chat-line.pet{background:var(--teal);color:#fff;border:2px solid var(--ink);justify-self:start}
+.chat-row{display:flex;gap:8px;flex-wrap:wrap}
+#chatInput{flex:1 1 160px;border:3px solid var(--ink);border-radius:999px;padding:10px 14px;font-family:inherit;font-weight:700;font-size:14px}
+.chat-send{border:3px solid var(--ink);border-radius:999px;background:var(--teal);color:#fff;font-weight:900;padding:10px 16px;box-shadow:0 3px 0 var(--ink)}
+.chat-send:active{transform:translateY(2px);box-shadow:none}
+.chat-send.voice{background:#fff;color:var(--ink)}
+.chat-note{margin:9px 2px 0;font-size:12px;font-weight:700;opacity:.65;line-height:1.45}
 .modal{position:fixed;inset:0;background:#23294699;display:grid;place-items:center;z-index:50;padding:20px}
 .modal-card{background:#fff;border:4px solid var(--ink);border-radius:28px;box-shadow:8px 8px 0 var(--ink);max-width:460px;width:100%;padding:28px;text-align:center}
 .modal-card h2{font-family:"Fredoka",sans-serif;margin:0 0 10px;font-size:28px}
@@ -127,6 +139,8 @@ main{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(300px,.85fr);gap
 .pet-svg.square .angry-brows{display:block}
 .pet-svg.square .eyes{opacity:1}
 #squareBody[hidden]{display:none!important}
+.mood-badge{background:#fff;border:3px solid var(--ink);border-radius:999px;padding:7px 14px;font-weight:900}
+.weather-chip{background:#EEF7FF;border:3px solid var(--ink);border-radius:999px;padding:7px 14px;font-weight:900}
 .chat-answers{position:absolute;z-index:8;top:118px;left:50%;transform:translateX(-50%);display:flex;gap:8px;flex-wrap:wrap;justify-content:center;max-width:92%;padding:0 10px}
 .chat-answers[hidden]{display:none}
 .chat-chip{background:#fff;border:3px solid var(--ink);border-radius:999px;padding:8px 14px;font-weight:900;font-size:14px;box-shadow:3px 3px 0 var(--ink)}

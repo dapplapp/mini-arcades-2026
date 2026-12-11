@@ -110,6 +110,8 @@
           <span id="petName">Пуф</span> <small>✎</small>
         </button>
         <span id="stageBadge" class="stage-badge">Капелька</span>
+        <span id="moodBadge" class="mood-badge">🙂 Обычный</span>
+        <span id="weatherChip" class="weather-chip"></span>
         <span class="stars-purse" title="Звёздочки из игры «СЛОВИ ЗВЕЗДУ»">★ <b id="starsCount">0</b></span>
       </div>
       <p class="hint">Погладьте ПУФа — он пружинный и очень любит внимание. Ночью он смотрит на звёзды и мурчит. Клавиши <b>1–4</b> — быстрые действия.</p>
@@ -131,6 +133,16 @@
       </div>
       <p id="weatherLine" class="weather-line"></p>
       <p id="questLine" class="quest-line"></p>
+
+      <div class="chat-box">
+        <div id="chatLog" class="chat-log" aria-live="polite"></div>
+        <div class="chat-row">
+          <input id="chatInput" maxlength="120" placeholder="Напиши ПУФу что-нибудь…" aria-label="Сообщение ПУФу">
+          <button id="chatSend" class="chat-send">Отправить</button>
+          <button id="voiceBtn" class="chat-send voice" aria-pressed="false" title="Голос ПУФа: озвучка средствами браузера">🔇 Голос</button>
+        </div>
+        <p class="chat-note">ПУФ отвечает сам: без интернета и нейросети, всё хранится только в вашем браузере.</p>
+      </div>
 
       <nav class="dock" aria-label="Действия">
         <button id="feedBtn" class="dock-btn coral">🍞<span>Покормить</span></button>

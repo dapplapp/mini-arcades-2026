@@ -104,6 +104,83 @@ function dateKey(d) {
 }
 function hashString(s) { var h = 0; for (var i = 0; i < s.length; i++) { h = ((h << 5) - h + s.charCodeAt(i)) | 0; } return Math.abs(h); }
 function weatherForDate(key) { return WEATHERS[hashString(key) % WEATHERS.length]; }
+/* Погода по 2-часовым блокам: день заметно «живёт», у всех в одно время — одинаковая. */
+function weatherSlotKey(d) {
+  d = d || new Date();
+  return dateKey(d) + '-' + Math.floor(d.getHours() / 2);
+}
+/* Видимое настроение по потребностям и сну. */
+function moodLabelFor(s) {
+  if (s.sleeping) return { emoji: '😴', label: 'Спит' };
+  if (s.hunger < 25) return { emoji: '🍓', label: 'Голодный' };
+  if (s.energy < 25) return { emoji: '🥱', label: 'Сонный' };
+  if (s.clean < 25) return { emoji: '🫧', label: 'Грязный' };
+  if (s.happy >= 75) return { emoji: '☀️', label: 'Счастливый' };
+  if (s.happy < 35) return { emoji: '🌧️', label: 'Грустный' };
+  return { emoji: '🙂', label: 'Обычный' };
+}
+/*
+ * «ИИ» ПУФа — локальный rule-based движок: законно (свои данные), безопасно
+ * (ноль сетевых запросов, всё хранится в браузере игрока) и просто (без моделей).
+ * ctx: {hour, hunger, energy, clean, happy, weatherName, yourName, favFood, sleeping, petName, level}
+ */
+function chatReply(rawText, ctx) {
+  var text = String(rawText || '').toLowerCase();
+  ctx = ctx || {};
+  function has() { for (var i = 0; i < arguments.length; i++) if (text.indexOf(arguments[i]) >= 0) return true; return false; }
+  if (ctx.sleeping && !has('привет', 'здравствуй', 'hello')) {
+    return { intent: 'sleeping', reply: 'Мур… я сплю. Разбуди кнопкой «Разбудить» — поговорим.' };
+  }
+  if (has('привет', 'здравствуй', 'добрый', 'hello', 'hi', 'куку')) {
+    var greet = { morning: 'Доброе утро', day: 'Привет', evening: 'Добрый вечер', night: 'Доброй ночи… то есть привет!' }[greetingForHour(ctx.hour != null ? ctx.hour : 12)];
+    return { intent: 'greeting', reply: greet.replace(/!+$/, '') + (ctx.yourName ? ', ' + ctx.yourName : '') + '! Мур-мур, как здорово, что ты здесь.' };
+  }
+  if (has('как дела', 'как ты', 'как настроение')) {
+    if (ctx.hunger < 35) return { intent: 'status', reply: 'Честно? Животик пустой… Покорми меня, и дела станут отличными!' };
+    if (ctx.energy < 35) return { intent: 'status', reply: 'Сонный я сегодня. Хочу спать, как медведь весной.' };
+    if (ctx.clean < 35) return { intent: 'status', reply: 'Я немного грязный… Пузыри спасут ситуацию!' };
+    if (ctx.happy >= 75) return { intent: 'status', reply: 'Великолепно! Солнце, сад и ты рядом — что ещё надо?' };
+    return { intent: 'status', reply: 'Хорошо! Особенно когда ты рядом. А у тебя как дела?' };
+  }
+  if (has('погод')) {
+    return { intent: 'weather', reply: 'Сейчас: ' + (ctx.weatherName || 'неясно') + '. Я слежу за небом, как за сериалом.' };
+  }
+  if (has('кто ты', 'что ты', 'ты пуф', 'твоё имя', 'твое имя')) {
+    return { intent: 'identity', reply: 'Я ' + (ctx.petName || 'ПУФ') + ', уровень ' + (ctx.level || 1) + ' — пружинный питомец. Ем, сплю, мурчу и запоминаю тебя.' };
+  }
+  if (has('шутк', 'анекдот', 'рассмеш')) {
+    var jokes = ['Почему пуфы не тонут? Потому что они пружинные!', 'Что сказал пуф сок? «Выжми меня!»', 'Я не толстый. Я — пуф-модель плюс.', 'Считаю овец: одна… две… все мои.'];
+    return { intent: 'joke', reply: jokes[hashString(text) % jokes.length] };
+  }
+  if (has('голод', 'кушат', 'кушать', 'есть хочу', 'покорм')) {
+    return { intent: 'food', reply: ctx.hunger < 50 ? 'Да! Животик намекает уже давно. Загляни в лоток еды 🍓' : 'Я сыт, но от вкусненького не откажусь. Особенно если это ' + (ctx.favFood ? 'моё любимое!' : 'что-нибудь новенькое!') };
+  }
+  if (has('люблю', 'обожаю', 'нравишься')) {
+    return { intent: 'love', reply: 'Муррр! Я тоже тебя обожаю. Ты — мой любимый человек во всём саду.' };
+  }
+  if (has('груст', 'плохо', 'устал', 'устала')) {
+    return { intent: 'comfort', reply: 'Иди сюда. Я пружинный, но обнимаю отлично. Всё наладится, обещаю… хотя я всего лишь пуф.' };
+  }
+  if (has('пока', 'прощай', 'до свидания', 'bye')) {
+    return { intent: 'bye', reply: 'Пока! Я буду ждать и смотреть на звёзды. Возвращайся скорее!' };
+  }
+  if (has('спать', 'сон')) {
+    return { intent: 'sleep', reply: ctx.energy < 50 ? 'Давай поспим вместе… то есть по очереди. Нажми «Спать»!' : 'Я бодрый! Спать буду позже. Сначала играть!' };
+  }
+  if (has('игра', 'играть', 'звезд')) {
+    return { intent: 'play', reply: 'Звёздный дождь! Жми «Играть» и лови звёзды, пока я прыгаю от радости.' };
+  }
+  if (has('спасибо')) {
+    return { intent: 'thanks', reply: 'Пожалуйста! Мур-мур-мур.' };
+  }
+  var fallbacks = [
+    'Интересно… Расскажи ещё? Я запоминаю всё важное про тебя.',
+    'Мур! Понял тебя. А ещё я только что подумал про семечки.',
+    'Хм. У меня на это есть своё пуф-мнение: ты отличный собеседник.',
+    'Слышу тебя! Продолжай, я весь — уши… то есть весь — пуф.'
+  ];
+  return { intent: 'chat', reply: fallbacks[hashString(text) % fallbacks.length] };
+}
 function questForDate(key) { return QUESTS[hashString(key + 'quest') % QUESTS.length]; }
 function decayFor(seconds, weatherId, sleeping) {
   var s = Math.max(0, Math.min(seconds, 8 * 3600));
@@ -168,7 +245,8 @@ if (typeof window !== 'undefined') {
   window.__puffLogic = { clamp100: clamp100, stageForLevel: stageForLevel, xpNeedForLevel: xpNeedForLevel,
     weatherForDate: weatherForDate, questForDate: questForDate, decayFor: decayFor, applyDecay: applyDecay,
     addXp: addXp, moodFor: moodFor, dateKey: dateKey, daysBetween: daysBetween, streakAfterGap: streakAfterGap,
-    nextIndex: nextIndex, greetingForHour: greetingForHour };
+    nextIndex: nextIndex, greetingForHour: greetingForHour, weatherSlotKey: weatherSlotKey,
+    moodLabelFor: moodLabelFor, chatReply: chatReply };
 }
 
 /* ---------- браузерный слой ---------- */
@@ -217,7 +295,7 @@ if (typeof window !== 'undefined') {
   }
 
   var state = load();
-  var weather = weatherForDate(dateKey());
+  var weather = weatherForDate(weatherSlotKey());
   var awaySeconds = 0, partyMode = false;
 
   /* серия дней + офлайн-распад + сегодняшний квест */
@@ -365,6 +443,7 @@ if (typeof window !== 'undefined') {
   var phraseTimer = null;
   function say(text, holdMs) {
     bubble.textContent = text;
+    speakText(text);
     if (phraseTimer) clearTimeout(phraseTimer);
     if (holdMs) phraseTimer = setTimeout(idlePhrase, holdMs);
   }
@@ -448,8 +527,10 @@ if (typeof window !== 'undefined') {
       });
     }
   }
+  var lastChatTs = 0;
   function maybeAsk() {
     if (state.sleeping || chatActive) return;
+    if (Date.now() - lastChatTs < 8000) return; /* не перебивать свежий ответ в чате */
     var layer = $('catchLayer');
     if (layer && !layer.hidden) return; /* мини-игра сейчас идёт */
     var pool = QUESTIONS.filter(function (q) { return q.id !== 'name' || !state.memory.yourName; });
@@ -472,6 +553,11 @@ if (typeof window !== 'undefined') {
     $('levelNum').textContent = state.level;
     $('xpText').textContent = state.xp + ' / ' + need + ' опыта';
     $('stageBadge').textContent = stageForLevel(state.level);
+    var moodBadge = $('moodBadge');
+    if (moodBadge) {
+      var ml = moodLabelFor(state);
+      moodBadge.textContent = ml.emoji + ' ' + ml.label;
+    }
     $('petName').textContent = state.name;
     $('streakNum').textContent = state.streak;
     var hadTurbo = petSvg.classList.contains('turbo');
@@ -502,8 +588,10 @@ if (typeof window !== 'undefined') {
     /* уши растут со стадией */
     var sIdx = stageIndexForLevel(state.level);
     var earScale = 0.7 + sIdx * 0.25;
-    $('earL').setAttribute('transform', 'translate(105 58) scale(' + earScale + ') translate(-105 -58)');
-    $('earR').setAttribute('transform', 'translate(195 58) scale(' + earScale + ') translate(-195 -58)');
+    var earTilt = moodFor(state) === 'sleepy' ? ' rotate(-22 105 58)' : moodFor(state) === 'hungry' ? ' rotate(10 105 58)' : '';
+    var earTiltR = moodFor(state) === 'sleepy' ? ' rotate(22 195 58)' : moodFor(state) === 'hungry' ? ' rotate(-10 195 58)' : '';
+    $('earL').setAttribute('transform', earTilt + 'translate(105 58) scale(' + earScale + ') translate(-105 -58)');
+    $('earR').setAttribute('transform', earTiltR + 'translate(195 58) scale(' + earScale + ') translate(-195 -58)');
     /* аксессуары */
     ACCESSORIES.forEach(function (a) { $('acc-' + a.id).hidden = state.accessory !== a.id; });
     document.querySelectorAll('.acc-btn').forEach(function (b) {
@@ -549,7 +637,9 @@ if (typeof window !== 'undefined') {
     }
   }
   function renderWeather() {
-    $('weatherLine').textContent = weather.emoji + ' Сегодня: ' + weather.name + '. ' + weather.line;
+    $('weatherLine').textContent = weather.emoji + ' Сейчас за окном: ' + weather.name + '. ' + weather.line;
+    var wchip = $('weatherChip');
+    if (wchip) wchip.textContent = weather.emoji + ' ' + weather.name;
     var fx = $('weatherFx');
     fx.innerHTML = '';
     var i, el;
@@ -1089,13 +1179,83 @@ if (typeof window !== 'undefined') {
     else if (e.key === '4') $('sleepBtn').click();
   });
 
+  /* --- чат с ПУФом и голос (локально, без сети) --- */
+  var voiceOn = false;
+  try { voiceOn = localStorage.getItem('puff-voice') === 'on'; } catch (e) {}
+  function speakText(text) {
+    if (!voiceOn || !window.speechSynthesis) return;
+    try {
+      window.speechSynthesis.cancel();
+      var u = new SpeechSynthesisUtterance(text);
+      u.lang = 'ru-RU'; u.pitch = 1.7; u.rate = 1.05;
+      window.speechSynthesis.speak(u);
+    } catch (e) {}
+  }
+  function addChat(who, text) {
+    var log = $('chatLog');
+    if (!log) return;
+    var div = document.createElement('div');
+    div.className = 'chat-line ' + who;
+    div.textContent = (who === 'me' ? 'Вы: ' : 'ПУФ: ') + text;
+    log.appendChild(div);
+    while (log.children.length > 30) log.firstChild.remove();
+    log.scrollTop = log.scrollHeight;
+  }
+  function sendChat() {
+    var inp = $('chatInput');
+    if (!inp) return;
+    var text = inp.value.trim();
+    if (!text) return;
+    inp.value = '';
+    addChat('me', text);
+    hideAnswers();
+    var res = chatReply(text, {
+      hour: new Date().getHours(), hunger: state.hunger, energy: state.energy,
+      clean: state.clean, happy: state.happy, weatherName: weather.name,
+      yourName: state.memory.yourName,
+      favFood: state.memory.favFood ? FOOD_NAMES[state.memory.favFood] : null,
+      sleeping: state.sleeping, petName: state.name, level: state.level
+    });
+    addChat('pet', res.reply);
+    lastChatTs = Date.now();
+    say(res.reply, 5200);
+    if (res.intent === 'love' || res.intent === 'comfort' || res.intent === 'greeting') {
+      state.happy = clamp100(state.happy + 3);
+      fx('💛');
+    }
+    state.memory.interactions += 1;
+    tele('chat_send', { intent: res.intent });
+    render();
+  }
+  var chatSendBtn = $('chatSend');
+  if (chatSendBtn) chatSendBtn.addEventListener('click', sendChat);
+  var chatInp = $('chatInput');
+  if (chatInp) chatInp.addEventListener('keydown', function (e) { if (e.key === 'Enter') sendChat(); });
+  var voiceBtn = $('voiceBtn');
+  function paintVoiceBtn() {
+    if (!voiceBtn) return;
+    voiceBtn.textContent = voiceOn ? '🔊 Голос' : '🔇 Голос';
+    voiceBtn.setAttribute('aria-pressed', voiceOn ? 'true' : 'false');
+  }
+  if (voiceBtn) voiceBtn.addEventListener('click', function () {
+    voiceOn = !voiceOn;
+    try { localStorage.setItem('puff-voice', voiceOn ? 'on' : 'off'); } catch (e) {}
+    paintVoiceBtn();
+    if (voiceOn) speakText(bubble.textContent);
+    else { try { window.speechSynthesis && window.speechSynthesis.cancel(); } catch (e) {} }
+  });
+  paintVoiceBtn();
+
   /* дыхание пружинки + тики */
   var reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   if (!reduced) {
-    var t0 = Date.now();
+    var bPhase = 0, bLast = Date.now();
     (function breathe() {
-      var t = (Date.now() - t0) / 1000;
-      var sx = 1 + Math.sin(t * 2.1) * 0.028, sy = 1 - Math.sin(t * 2.1) * 0.032;
+      var nowB = Date.now();
+      var speed = state.sleeping ? 0.55 : moodFor(state) === 'sleepy' ? 0.8 : state.happy >= 75 ? 1.45 : 1;
+      bPhase += (nowB - bLast) / 1000 * 2.1 * speed;
+      bLast = nowB;
+      var sx = 1 + Math.sin(bPhase) * 0.028, sy = 1 - Math.sin(bPhase) * 0.032;
       $('petSquash').style.transform = 'scale(' + sx + ',' + sy + ')';
       requestAnimationFrame(breathe);
     })();
@@ -1112,7 +1272,17 @@ if (typeof window !== 'undefined') {
       if (Math.random() < 0.35) maybeAsk(); else idlePhrase();
     }
   }, 14000);
-  setInterval(setTimeOfDay, 60000);
+  setInterval(function () {
+    setTimeOfDay();
+    /* погода живёт: каждые 2 часа может смениться — ПУФ это замечает и комментирует */
+    var fresh = weatherForDate(weatherSlotKey());
+    if (fresh.id !== weather.id) {
+      weather = fresh;
+      renderWeather();
+      tele('weather_change', { weather: weather.id });
+      if (!state.sleeping && !chatActive) say('Погода сменилась: ' + weather.name + '! ' + weather.line, 4500);
+    }
+  }, 60000);
   /* сердечки сами по себе, когда ПУФ счастлив */
   setInterval(function () {
     if (!document.hidden && !state.sleeping && state.happy > 55 && !$('catchLayer').hidden === false) {
