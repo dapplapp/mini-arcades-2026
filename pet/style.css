@@ -95,6 +95,18 @@ main{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(300px,.85fr);gap
 .food:active{transform:translate(2px,2px);box-shadow:1px 1px 0 var(--ink)}
 .food.equipped{outline:4px solid var(--teal)}
 .food.cant{opacity:.62;border-style:dashed}
+.shop-sub{margin:16px 0 8px;font-family:"Fredoka",sans-serif;font-size:17px}
+.swatches{display:flex;gap:10px;padding:2px 2px 6px}
+.color-swatch{width:44px;height:44px;border-radius:50%;border:3px solid var(--ink);cursor:pointer}
+.color-swatch.sel{outline:4px solid var(--coral);outline-offset:2px}
+.color-swatch:active{transform:scale(.92)}
+.decor{position:absolute;z-index:3;background:none;border:none;font-size:44px;line-height:1;padding:6px;filter:drop-shadow(0 4px 6px #0006)}
+.decor[hidden]{display:none}
+.decor-plant{left:14px;bottom:58px}
+.decor-lamp{right:16px;top:120px}
+.decor-garland{position:absolute;z-index:2;top:8px;left:50%;transform:translateX(-50%);font-size:19px;color:#FFC53D;text-shadow:0 0 10px #FFC53D;letter-spacing:3px;border-top:2px dashed #FFFFFF66;padding-top:4px;white-space:nowrap}
+.decor-garland[hidden]{display:none}
+.stage.time-night .decor-lamp{filter:drop-shadow(0 0 14px #FFC53D)}
 .food:disabled{opacity:.5}
 .row-btns{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:18px}
 .wide-btn{border:3px solid var(--ink);border-radius:16px;padding:13px 10px;font-weight:900;font-size:15px;box-shadow:0 4px 0 var(--ink);background:#fff}

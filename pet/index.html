@@ -39,6 +39,9 @@
         <div class="house left" aria-hidden="true"></div>
         <div class="house right" aria-hidden="true"></div>
         <div class="garden" aria-hidden="true">🌿 🌼 🌿</div>
+        <button id="decorPlant" class="decor decor-plant" hidden aria-label="Растение в комнате">🌿</button>
+        <button id="decorLamp" class="decor decor-lamp" hidden aria-label="Лампа в комнате">💡</button>
+        <div id="decorGarland" class="decor-garland" hidden aria-hidden="true">⭐ ✦ ⭐ ✦ ⭐ ✦ ⭐</div>
         <div id="weatherFx" class="weather-fx" aria-hidden="true"></div>
         <div id="bubble" class="bubble" role="status">Мур…</div>
         <div id="chatAnswers" class="chat-answers" hidden></div>
@@ -95,6 +98,40 @@
               <g id="acc-scarf" class="acc" hidden>
                 <path d="M96 232 Q150 258 204 232 L198 258 Q150 278 102 258Z" fill="#FF6B57" stroke="#232946" stroke-width="6"/>
                 <path d="M190 250 L214 282 L196 290 L178 262Z" fill="#FF6B57" stroke="#232946" stroke-width="6"/>
+              </g>
+              <g id="acc-crown" class="acc" hidden>
+                <path d="M98 96 L108 44 L134 80 L150 36 L166 80 L192 44 L202 96 Z" fill="#FFC53D" stroke="#232946" stroke-width="6" stroke-linejoin="round"/>
+                <circle cx="150" cy="78" r="8" fill="#FF6B57" stroke="#232946" stroke-width="4"/>
+                <circle cx="116" cy="86" r="6" fill="#2EC4B6" stroke="#232946" stroke-width="4"/>
+                <circle cx="184" cy="86" r="6" fill="#FF8FAB" stroke="#232946" stroke-width="4"/>
+              </g>
+              <g id="acc-bowtie" class="acc" hidden>
+                <path d="M150 248 L104 228 Q96 248 104 268 Z" fill="#FF3B30" stroke="#232946" stroke-width="6" stroke-linejoin="round"/>
+                <path d="M150 248 L196 228 Q204 248 196 268 Z" fill="#FF3B30" stroke="#232946" stroke-width="6" stroke-linejoin="round"/>
+                <circle cx="150" cy="248" r="10" fill="#FFC53D" stroke="#232946" stroke-width="5"/>
+              </g>
+              <g id="acc-sunglasses" class="acc" hidden>
+                <path d="M84 150 L216 150 L208 182 Q150 196 92 182 Z" fill="#141B38" stroke="#232946" stroke-width="6" stroke-linejoin="round"/>
+                <rect x="98" y="158" width="40" height="10" rx="5" fill="#7DD3FC"/>
+                <rect x="162" y="158" width="40" height="10" rx="5" fill="#7DD3FC"/>
+              </g>
+              <g id="acc-headphones" class="acc" hidden>
+                <path d="M78 176 Q80 84 150 80 Q220 84 222 176" fill="none" stroke="#FF6B57" stroke-width="14" stroke-linecap="round"/>
+                <rect x="52" y="158" width="34" height="52" rx="14" fill="#FF6B57" stroke="#232946" stroke-width="6"/>
+                <rect x="214" y="158" width="34" height="52" rx="14" fill="#FF6B57" stroke="#232946" stroke-width="6"/>
+                <circle cx="69" cy="184" r="7" fill="#FFC53D"/><circle cx="231" cy="184" r="7" fill="#FFC53D"/>
+              </g>
+              <g id="acc-flower" class="acc" hidden>
+                <g fill="#FF8FAB" stroke="#232946" stroke-width="4">
+                  <circle cx="150" cy="48" r="16"/><circle cx="176" cy="62" r="16"/><circle cx="176" cy="90" r="16"/>
+                  <circle cx="150" cy="104" r="16"/><circle cx="124" cy="90" r="16"/><circle cx="124" cy="62" r="16"/>
+                </g>
+                <circle cx="150" cy="76" r="14" fill="#FFC53D" stroke="#232946" stroke-width="4"/>
+              </g>
+              <g id="acc-wizard" class="acc" hidden>
+                <path d="M104 92 L168 18 L196 92 Z" fill="#7C5CFF" stroke="#232946" stroke-width="6" stroke-linejoin="round"/>
+                <ellipse cx="150" cy="96" rx="86" ry="16" fill="#7C5CFF" stroke="#232946" stroke-width="6"/>
+                <path d="M150 52 L156 66 L170 66 L159 75 L163 89 L150 80 L137 89 L141 75 L130 66 L144 66 Z" fill="#FFC53D"/>
               </g>
             </svg>
           </span>
@@ -169,6 +206,26 @@
           <button class="food acc-btn" data-acc="glasses">👓<b>Очки</b><small class="acc-cost">★ 25</small></button>
           <button class="food acc-btn" data-acc="wreath">🌼<b>Венок</b><small class="acc-cost">★ 40</small></button>
           <button class="food acc-btn" data-acc="scarf">🧣<b>Шарф</b><small class="acc-cost">★ 60</small></button>
+          <button class="food acc-btn" data-acc="crown">👑<b>Корона</b><small class="acc-cost">★ 45</small></button>
+          <button class="food acc-btn" data-acc="bowtie">🎀<b>Бабочка</b><small class="acc-cost">★ 15</small></button>
+          <button class="food acc-btn" data-acc="sunglasses">🕶️<b>Солнечные очки</b><small class="acc-cost">★ 30</small></button>
+          <button class="food acc-btn" data-acc="headphones">🎧<b>Наушники</b><small class="acc-cost">★ 35</small></button>
+          <button class="food acc-btn" data-acc="flower">🌸<b>Цветок</b><small class="acc-cost">★ 20</small></button>
+          <button class="food acc-btn" data-acc="wizard">🧙<b>Колпак волшебника</b><small class="acc-cost">★ 50</small></button>
+        </div>
+        <h4 class="shop-sub">Цвет тела</h4>
+        <div class="swatches">
+          <button class="color-swatch sel" data-color="#2EC4B6" style="background:#2EC4B6" aria-label="Бирюзовый"></button>
+          <button class="color-swatch" data-color="#FF8FAB" style="background:#FF8FAB" aria-label="Розовый"></button>
+          <button class="color-swatch" data-color="#FFB84D" style="background:#FFB84D" aria-label="Медовый"></button>
+          <button class="color-swatch" data-color="#B39DDB" style="background:#B39DDB" aria-label="Лавандовый"></button>
+          <button class="color-swatch" data-color="#7ED491" style="background:#7ED491" aria-label="Мятный"></button>
+        </div>
+        <h4 class="shop-sub">Декор комнаты</h4>
+        <div class="foods">
+          <button class="food decor-btn" data-decor="plant">🌿<b>Растение</b><small class="decor-cost">★ 10</small></button>
+          <button class="food decor-btn" data-decor="lamp">💡<b>Лампа</b><small class="decor-cost">★ 20</small></button>
+          <button class="food decor-btn" data-decor="garland">⭐<b>Гирлянда</b><small class="decor-cost">★ 30</small></button>
         </div>
         <button id="accOff" class="text-btn">Снять аксессуар</button>
       </div>

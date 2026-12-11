@@ -59,8 +59,15 @@ var ACCESSORIES = [
   { id: 'cap',     cost: 10 },
   { id: 'glasses', cost: 25 },
   { id: 'wreath',  cost: 40 },
-  { id: 'scarf',   cost: 60 }
+  { id: 'scarf',   cost: 60 },
+  { id: 'crown',       cost: 45, emoji: '👑' },
+  { id: 'bowtie',      cost: 15, emoji: '🎀' },
+  { id: 'sunglasses',  cost: 30, emoji: '🕶️' },
+  { id: 'headphones',  cost: 35, emoji: '🎧' },
+  { id: 'flower',      cost: 20, emoji: '🌸' },
+  { id: 'wizard',      cost: 50, emoji: '🧙' }
 ];
+var DECOR_PRICES = { plant: 10, lamp: 20, garland: 30 };
 var QUESTS = [
   { id: 'feed3',  text: 'Покорми ПУФа 3 раза', goal: 3 },
   { id: 'wash2',  text: 'Помой ПУФа 2 раза (пузыри!)', goal: 2 },
@@ -262,6 +269,7 @@ if (typeof window !== 'undefined') {
       name: 'Пуф', level: 1, xp: 0,
       hunger: 82, happy: 85, energy: 85, clean: 90,
       accessory: null, owned: [], sleeping: false,
+      color: '#2EC4B6', decor: [],
       streak: 1, lastDate: today, lastSeen: Date.now(),
       quest: { id: q.id, text: q.text, goal: q.goal, progress: 0, done: false },
       petsToday: 0, sound: true,
@@ -350,7 +358,8 @@ if (typeof window !== 'undefined') {
     { id: 'holdsecret', label: 'Долгое объятие: удержать 1.2 сек' },
     { id: 'square',  label: 'Квадратный и злой: редкий секрет' },
     { id: 'ritual',  label: 'Ритуал пуфа: кормёжка, мытьё, глажки' },
-    { id: 'discopet', label: 'Диско-пуф: клавишная последовательность' }
+    { id: 'discopet', label: 'Диско-пуф: клавишная последовательность' },
+    { id: 'fashion', label: 'Модник: 3 аксессуара в гардеробе' }
   ];
   function unlock(id) {
     var sh = readShared();
@@ -369,6 +378,7 @@ if (typeof window !== 'undefined') {
     if (st.washes >= 10) unlock('wash10');
     if (state.level >= 5) unlock('level5');
     if (st.sleeps >= 5) unlock('sleep5');
+    if ((state.owned || []).length >= 3) unlock('fashion');
     if (loadStars() >= 50) unlock('stars50');
     if (st.feeds >= 1 && state.lastFood === 'goldenberry') unlock('berry');
   }
@@ -563,13 +573,13 @@ if (typeof window !== 'undefined') {
     var hadTurbo = petSvg.classList.contains('turbo');
     var hadSquare = petSvg.classList.contains('square');
     petSvg.setAttribute('class', 'pet-svg mood-' + moodFor(state) + (hadTurbo ? ' turbo' : '') + (hadSquare ? ' square' : ''));
-    var mud = $('mudSpots'); if (mud) mud.hidden = state.clean >= 30;
+    var mud = $('mudSpots'); if (mud) mud.toggleAttribute('hidden', state.clean >= 30); /* SVG: hidden только через атрибут */
     /* самосинхронизация тела: круглый питомец не может «пропасть» между формами */
     if (!squareOn) {
       var bEl = $('bodyEllipse'); if (bEl && bEl.style.display === 'none') bEl.style.display = '';
-      var sEl = $('squareBody'); if (sEl && !sEl.hidden) sEl.hidden = true;
+      var sEl = $('squareBody'); if (sEl) sEl.toggleAttribute('hidden', true);
     }
-    var lids = $('sleepEyes'); if (lids) lids.hidden = moodFor(state) !== 'sleepy';
+    var lids = $('sleepEyes'); if (lids) lids.toggleAttribute('hidden', moodFor(state) !== 'sleepy');
     var diary = $('diaryLine');
     if (diary) {
       var ageDays = Math.max(1, Math.floor((Date.now() - (state.born || Date.now())) / 86400000) + 1);
@@ -593,7 +603,7 @@ if (typeof window !== 'undefined') {
     $('earL').setAttribute('transform', earTilt + 'translate(105 58) scale(' + earScale + ') translate(-105 -58)');
     $('earR').setAttribute('transform', earTiltR + 'translate(195 58) scale(' + earScale + ') translate(-195 -58)');
     /* аксессуары */
-    ACCESSORIES.forEach(function (a) { $('acc-' + a.id).hidden = state.accessory !== a.id; });
+    ACCESSORIES.forEach(function (a) { var accEl = $('acc-' + a.id); if (accEl) accEl.toggleAttribute('hidden', state.accessory !== a.id); });
     document.querySelectorAll('.acc-btn').forEach(function (b) {
       var id = b.getAttribute('data-acc');
       var owned = state.owned.indexOf(id) >= 0;
@@ -603,6 +613,28 @@ if (typeof window !== 'undefined') {
       b.classList.toggle('cant', cant);
       var costEl = b.querySelector('.acc-cost');
       if (costEl) costEl.textContent = owned ? (state.accessory === id ? 'надето ✓' : 'надеть') : ('★ ' + accDef.cost + (cant ? ' · не хватает ' + (accDef.cost - loadStars()) + ' ★' : ''));
+    });
+    /* цвет тела и декор комнаты */
+    var bodyColor = state.color || '#2EC4B6';
+    var bEl2 = $('bodyEllipse'); if (bEl2) bEl2.setAttribute('fill', bodyColor);
+    var sEl2 = $('squareBody'); if (sEl2) sEl2.setAttribute('fill', bodyColor);
+    document.querySelectorAll('#petSvg .ears path').forEach(function (p) { p.setAttribute('fill', bodyColor); });
+    document.querySelectorAll('.color-swatch').forEach(function (sw) {
+      sw.classList.toggle('sel', sw.getAttribute('data-color') === bodyColor);
+    });
+    var decorNow = state.decor || [];
+    [['decorPlant', 'plant'], ['decorLamp', 'lamp'], ['decorGarland', 'garland']].forEach(function (pair) {
+      var el = $(pair[0]);
+      if (el) el.hidden = decorNow.indexOf(pair[1]) < 0;
+    });
+    document.querySelectorAll('.decor-btn').forEach(function (b) {
+      var key = b.getAttribute('data-decor');
+      var ownedD = decorNow.indexOf(key) >= 0;
+      var costEl2 = b.querySelector('.decor-cost');
+      var cantD = !ownedD && loadStars() < DECOR_PRICES[key];
+      b.classList.toggle('cant', cantD);
+      b.classList.toggle('equipped', ownedD);
+      if (costEl2) costEl2.textContent = ownedD ? 'в комнате ✓ — убрать' : ('★ ' + DECOR_PRICES[key] + (cantD ? ' · не хватает ★' : ''));
     });
     var goldenBtn = document.querySelector('.golden-food');
     if (goldenBtn) goldenBtn.style.display = state.level >= 5 ? '' : 'none';
@@ -733,7 +765,7 @@ if (typeof window !== 'undefined') {
     var svg = $('petSvg');
     svg.classList.add('square');
     var body = $('bodyEllipse'); if (body) body.style.display = 'none';
-    var sq = $('squareBody'); if (sq) sq.hidden = false;
+    var sq = $('squareBody'); if (sq) sq.toggleAttribute('hidden', false);
     state.happy = clamp100(state.happy - 8);
     say(pickFrom(['КВАДРАТНЫЙ! И ЗЛОЙ!', 'НЕ ДЕРЖИ ТАК ДОЛГО!', 'УГЛОВАТЫЙ И ОБИЖЕННЫЙ!'], 'square'), 4200);
     sfx.nom(); buzz(60);
@@ -742,7 +774,7 @@ if (typeof window !== 'undefined') {
       squareOn = false;
       svg.classList.remove('square');
       if (body) body.style.display = '';
-      if (sq) sq.hidden = true;
+      if (sq) sq.toggleAttribute('hidden', true);
       say('Фух… снова круглый. Прости за квадратность.', 3800);
       render();
     }, 5000);
@@ -1025,6 +1057,64 @@ if (typeof window !== 'undefined') {
   });
   $('accOff').addEventListener('click', function () { state.accessory = null; render(); });
 
+  /* цвет тела */
+  document.querySelectorAll('.color-swatch').forEach(function (sw) {
+    sw.addEventListener('click', function () {
+      state.color = sw.getAttribute('data-color');
+      sfx.pop(); buzz(10);
+      say(['Новый цвет! Как я выгляжу?', 'Вау, перекрасился!', 'Цвет настроения — выбран!'][Math.floor(Math.random() * 3)], 2600);
+      jump();
+      tele('color_change', { color: state.color });
+      render();
+    });
+  });
+
+  /* декор комнаты: покупка за звёздочки, повторный клик убирает */
+  document.querySelectorAll('.decor-btn').forEach(function (b) {
+    b.addEventListener('click', function () {
+      var key = b.getAttribute('data-decor');
+      state.decor = state.decor || [];
+      var idx = state.decor.indexOf(key);
+      if (idx >= 0) {
+        state.decor.splice(idx, 1);
+        say('Убрал. Комната снова просторная!', 2400);
+      } else if (loadStars() >= DECOR_PRICES[key]) {
+        setStars(loadStars() - DECOR_PRICES[key]);
+        state.decor.push(key);
+        sfx.star(7);
+        say(['Растение! Теперь я почти в саду.', 'Лампа! Вечером будет уютно.', 'Гирлянда! Праздник каждый день!'][['plant', 'lamp', 'garland'].indexOf(key)] || 'Красота!', 3200);
+        jump();
+      } else {
+        say('Не хватает звёздочек на декор. Поиграйте в «СЛОВИ ЗВЕЗДУ»!', 3200);
+        sfx.nom();
+      }
+      tele('decor_toggle', { decor: key });
+      render();
+    });
+  });
+
+  /* кликабельный декор: у комнаты есть свои шутки */
+  function decorTap(id, phrases) {
+    var el = $(id);
+    if (!el) return;
+    el.addEventListener('pointerdown', function (e) {
+      e.stopPropagation();
+      sfx.pop();
+      say(phrases[Math.floor(Math.random() * phrases.length)], 2800);
+      fx('✨', 18 + Math.random() * 64, 22 + Math.random() * 20);
+    });
+  }
+  decorTap('decorPlant', ['Это мой сад в горшке. Я его охраняю.', 'Листики шепчут: «мур». Наверное.']);
+  decorTap('decorLamp', ['Светит — и настроение светится.', 'Лампа знает много хороших историй. Всегда молчит.'] );
+  (function () {
+    var g = $('decorGarland');
+    if (g) g.addEventListener('pointerdown', function (e) {
+      e.stopPropagation();
+      sfx.star(5);
+      say('Гирлянда! Почти как звёзды, только ближе.', 2800);
+    });
+  })();
+
   /* имя */
   function startRename() {
     var btn = $('nameBtn');
@@ -1090,7 +1180,7 @@ if (typeof window !== 'undefined') {
       x.fillText('★ ★ ★', 540, 110);
       /* тело ПУФа */
       x.beginPath(); x.ellipse(540, 520, 300, 270, 0, 0, Math.PI * 2);
-      x.fillStyle = '#2EC4B6'; x.fill(); x.lineWidth = 16; x.strokeStyle = '#232946'; x.stroke();
+      x.fillStyle = state.color || '#2EC4B6'; x.fill(); x.lineWidth = 16; x.strokeStyle = '#232946'; x.stroke();
       x.beginPath(); x.ellipse(430, 420, 90, 52, -0.3, 0, Math.PI * 2); x.fillStyle = '#7FE7DC'; x.fill();
       x.fillStyle = '#232946';
       x.beginPath(); x.ellipse(440, 500, 36, 50, 0, 0, Math.PI * 2); x.fill();
@@ -1107,6 +1197,12 @@ if (typeof window !== 'undefined') {
       if (state.accessory === 'cap') { x.font = '110px serif'; x.fillText('🧢', 540, 300); }
       if (state.accessory === 'glasses') { x.font = '80px serif'; x.fillText('👓', 540, 500); }
       if (state.accessory === 'scarf') { x.font = '90px serif'; x.fillText('🧣', 540, 800); }
+      if (state.accessory === 'crown') { x.font = '110px serif'; x.fillText('👑', 540, 300); }
+      if (state.accessory === 'bowtie') { x.font = '80px serif'; x.fillText('🎀', 540, 800); }
+      if (state.accessory === 'sunglasses') { x.font = '80px serif'; x.fillText('🕶️', 540, 500); }
+      if (state.accessory === 'headphones') { x.font = '90px serif'; x.fillText('🎧', 540, 300); }
+      if (state.accessory === 'flower') { x.font = '90px serif'; x.fillText('🌸', 540, 300); }
+      if (state.accessory === 'wizard') { x.font = '110px serif'; x.fillText('🧙', 540, 300); }
       x.fillStyle = '#232946';
       x.font = '700 84px Fredoka, sans-serif';
       x.fillText(state.name, 540, 880);
